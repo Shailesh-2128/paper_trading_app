@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groww — P&amp;L Calendar &amp; Trading Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Groww Theme System (Exact Match to Main Dashboard) */
+  :root, [data-theme="dark"] {
+    --bg-body: #0B0E14;
+    --bg-header: #0F141C;
+    --bg-surface: #121824;
+    --bg-surface-elevated: #161D2B;
+    --bg-surface-header: #1A2232;
+    --bg-hover: #1E2738;
+    --bg-input: #151B27;
+
+    --line-subtle: #192233;
+    --line-border: #232D3F;
+    --line-focus: #536DFE;
+
+    --text-primary: #FFFFFF;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+    --text-dim: #475569;
+
+    --groww-green: #00D09C;
+    --groww-green-tint: rgba(0, 208, 156, 0.12);
+    --groww-green-border: rgba(0, 208, 156, 0.35);
+
+    --groww-red: #FF5252;
+    --groww-red-tint: rgba(255, 82, 82, 0.12);
+    --groww-red-border: rgba(255, 82, 82, 0.35);
+
+    --groww-blue: #536DFE;
+    --groww-blue-tint: rgba(83, 109, 254, 0.15);
+    --groww-blue-border: rgba(83, 109, 254, 0.35);
+
+    --groww-amber: #F59E0B;
+    --groww-amber-tint: rgba(245, 158, 11, 0.15);
+    --groww-amber-border: rgba(245, 158, 11, 0.35);
+
+    --font-apple: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "SF Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", Monaco, Menlo, Consolas, monospace;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --shadow-dropdown: 0 16px 36px rgba(0, 0, 0, 0.55);
+    --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.3);
+  }
+
+  [data-theme="light"] {
+    --bg-body: #FFFFFF;
+    --bg-header: #FFFFFF;
+    --bg-surface: #FFFFFF;
+    --bg-surface-elevated: #F8FAFC;
+    --bg-surface-header: #F1F5F9;
+    --bg-hover: #F1F5F9;
+    --bg-input: #F8FAFC;
+
+    --line-subtle: #F1F5F9;
+    --line-border: #E2E8F0;
+    --line-focus: #00D09C;
+
+    --text-primary: #1E222B;
+    --text-secondary: #44475B;
+    --text-muted: #7C7E8C;
+    --text-dim: #94A3B8;
+
+    --groww-green: #00D09C;
+    --groww-green-tint: rgba(0, 208, 156, 0.12);
+    --groww-green-border: rgba(0, 208, 156, 0.35);
+
+    --groww-red: #EB5B56;
+    --groww-red-tint: rgba(235, 91, 86, 0.12);
+    --groww-red-border: rgba(235, 91, 86, 0.35);
+
+    --groww-blue: #536DFE;
+    --groww-blue-tint: rgba(83, 109, 254, 0.12);
+    --groww-blue-border: rgba(83, 109, 254, 0.35);
+
+    --groww-amber: #D97706;
+    --groww-amber-tint: rgba(217, 119, 6, 0.12);
+    --groww-amber-border: rgba(217, 119, 6, 0.35);
+
+    --shadow-dropdown: 0 14px 36px rgba(15, 23, 42, 0.12);
+    --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.05);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-body);
+    color: var(--text-primary);
+    font-family: var(--font-apple);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .gain { color: var(--groww-green); font-weight: 600; }
+  .loss { color: var(--groww-red); font-weight: 600; }
+
+  /* 1. Groww Main Header (56px) */
+  .groww-main-header {
+    height: 56px;
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--line-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .groww-header-left { display: flex; align-items: center; gap: 28px; }
+  .groww-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer; }
+  .groww-logo-icon {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #00D09C 0%, #00B4D8 50%, #536DFE 100%);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 10px rgba(0, 208, 156, 0.35);
+  }
+  .groww-logo-icon svg { width: 18px; height: 18px; fill: #FFFFFF; }
+  .groww-brand-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
+
+  .groww-nav-tabs { display: flex; align-items: center; gap: 8px; }
+  .groww-nav-tab {
+    padding: 6px 14px; font-size: 14px; font-weight: 600; color: var(--text-secondary);
+    background: transparent; border: none; border-radius: var(--radius-sm);
+    cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .groww-nav-tab:hover { color: var(--text-primary); background: var(--bg-hover); }
+  .groww-nav-tab.active { color: var(--groww-green); background: var(--groww-green-tint); font-weight: 700; }
+  .groww-tab-badge {
+    font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px;
+    background: var(--groww-blue); color: #FFFFFF; letter-spacing: 0.3px;
+  }
+
+  .groww-header-right { display: flex; align-items: center; gap: 12px; }
+  .groww-theme-toggle {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--bg-surface); border: 1px solid var(--line-border);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-secondary); cursor: pointer; font-size: 15px; transition: all 0.15s ease;
+  }
+  .groww-theme-toggle:hover { color: var(--text-primary); background: var(--bg-hover); border-color: var(--groww-green); }
+
+  .groww-avatar-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-surface); border: 1px solid var(--line-border);
+    padding: 4px 10px 4px 6px; border-radius: 20px;
+  }
+  .groww-avatar-img {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: linear-gradient(135deg, #FF5252, #7928CA);
+    display: flex; align-items: center; justify-content: center;
+    color: #FFFFFF; font-size: 12px; font-weight: 700;
+  }
+  .groww-avatar-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+
+  /* 2. Groww Sub-Navigation Bar */
+  .groww-sub-nav {
+    height: 46px; background: var(--bg-header); border-bottom: 1px solid var(--line-border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+  }
+  .groww-sub-tabs { display: flex; align-items: center; gap: 4px; }
+  .groww-sub-tab {
+    padding: 12px 16px; font-size: 13px; font-weight: 600; color: var(--text-secondary);
+    background: transparent; border: none; border-bottom: 2px solid transparent;
+    cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .groww-sub-tab:hover { color: var(--text-primary); }
+  .groww-sub-tab.active { color: var(--groww-green); border-bottom-color: var(--groww-green); font-weight: 700; }
+
+  .groww-terminal-btn {
+    display: flex; align-items: center; gap: 8px; padding: 6px 14px;
+    font-size: 12px; font-weight: 700; color: var(--text-primary);
+    background: var(--bg-surface); border: 1px solid var(--line-border);
+    border-radius: var(--radius-sm); cursor: pointer; text-decoration: none; transition: all 0.15s ease;
+  }
+  .groww-terminal-btn:hover { background: var(--bg-hover); border-color: var(--groww-green); color: var(--groww-green); }
+  .terminal-bars { font-family: var(--font-mono); font-size: 12px; color: var(--groww-green); font-weight: 800; }
+
+  /* 3. Groww Live Indices Ticker Strip */
+  .groww-indices-strip {
+    background: var(--bg-body); border-bottom: 1px solid var(--line-border);
+    padding: 8px 24px; display: flex; align-items: center; gap: 14px; overflow-x: auto;
+  }
+  .groww-index-card {
+    display: flex; align-items: center; gap: 8px; background: var(--bg-surface);
+    border: 1px solid var(--line-border); border-radius: var(--radius-sm);
+    padding: 6px 12px; white-space: nowrap; text-decoration: none; transition: all 0.15s ease;
+  }
+  .groww-index-card:hover { background: var(--bg-surface-elevated); border-color: var(--groww-green-border); }
+  .index-card-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+  .index-card-val { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--text-primary); }
+  .index-card-chg { font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+
+  /* 4. Main Workspace Container (Same as Dashboard) */
+  .groww-workspace {
+    max-width: 1480px; margin: 0 auto; padding: 20px 24px;
+    display: flex; flex-direction: column; gap: 20px;
+  }
+
+  .groww-pills-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; white-space: nowrap; }
+  .groww-filter-pill {
+    padding: 5px 14px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+    color: var(--text-muted); background: var(--bg-surface); border: 1px solid var(--line-border);
+    border-radius: 20px; text-decoration: none; cursor: pointer; transition: all 0.15s ease;
+  }
+  .groww-filter-pill:hover { color: var(--text-primary); border-color: var(--text-secondary); }
+  .groww-filter-pill.active { color: var(--text-primary); background: var(--bg-surface-elevated); border-color: var(--groww-green); }
+
+  /* 5. Holdings-Style 2-Card Summary Grid */
+  .groww-holdings-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; }
+  @media (max-width: 960px) { .groww-holdings-grid { grid-template-columns: 1fr; } }
+
+  .groww-card {
+    background: var(--bg-surface); border: 1px solid var(--line-border);
+    border-radius: var(--radius-lg); padding: 24px; position: relative; box-shadow: var(--shadow-card);
+  }
+  .holdings-header-row {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
+    color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .holdings-main-value {
+    font-size: 36px; font-weight: 700; font-family: var(--font-apple);
+    color: var(--text-primary); margin: 8px 0 16px 0; letter-spacing: -0.02em;
+  }
+  .groww-dashed-line { border-top: 1px dashed var(--line-border); margin: 16px 0 20px 0; }
+  .holdings-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .stat-col-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+  .stat-col-val { font-size: 15px; font-weight: 600; color: var(--text-primary); font-family: var(--font-apple); }
+
+  .groww-banner-box {
+    margin-top: 20px; background: var(--bg-surface-elevated); border: 1px solid var(--line-border);
+    border-radius: var(--radius-md); padding: 14px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .banner-title { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px; }
+  .banner-subtitle { font-size: 12px; color: var(--text-muted); }
+
+  .pos-monitor-card {
+    background: var(--bg-surface); border: 1px solid var(--line-border);
+    border-radius: var(--radius-lg); padding: 20px 22px; box-shadow: var(--shadow-card);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+  }
+  .pos-monitor-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pos-monitor-title {
+    font-size: 12px; font-weight: 700; color: var(--text-muted);
+    letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .pos-monitor-badge {
+    font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 12px;
+    background: var(--groww-green-tint); color: var(--groww-green);
+    border: 1px solid var(--groww-green-border); font-family: var(--font-mono);
+  }
+  .pos-risk-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .pos-risk-pill {
+    background: var(--bg-surface-elevated); border: 1px solid var(--line-border);
+    border-radius: var(--radius-sm); padding: 10px 12px;
+  }
+  .pos-risk-pill-label {
+    font-size: 10px; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 3px;
+  }
+  .pos-risk-pill-val { font-size: 14px; font-weight: 700; font-family: var(--font-mono); color: var(--text-primary); }
+
+  /* Buttons */
+  .btn {
+    font-family: var(--font-apple); font-size: 12px; font-weight: 600; padding: 7px 14px;
+    border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    text-decoration: none; transition: all 0.15s ease;
+  }
+  .btn-primary { background: var(--groww-green); color: #000000; font-weight: 700; }
+  .btn-primary:hover { opacity: 0.92; }
+  .btn-outline { background: var(--bg-input); color: var(--text-primary); border-color: var(--line-border); }
+  .btn-outline:hover { background: var(--bg-hover); border-color: var(--groww-green-border); }
+  .btn-sm { font-size: 11px; padding: 5px 10px; }
+  .btn-track-green {
+    background: rgba(0, 208, 156, 0.15); color: var(--groww-green); border: 1px solid var(--groww-green-border);
+    padding: 6px 14px; font-size: 12px; font-weight: 700; border-radius: var(--radius-sm);
+    cursor: pointer; text-decoration: none; transition: all 0.15s ease;
+  }
+  .btn-track-green:hover { background: var(--groww-green); color: #000000; }
+
+  /* Month Nav & Calendar Card */
+  .month-nav-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .month-title { font-size: 16px; font-weight: 700; color: var(--text-primary); min-width: 150px; text-align: center; }
+
+  .calendar-container { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .calendar-weekdays {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    background: var(--bg-surface-elevated); border-bottom: 1px solid var(--line-border);
+  }
+  .calendar-weekday {
+    padding: 10px 8px; text-align: center; font-size: 11px; font-weight: 700;
+    color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .calendar-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: var(--line-border);
+  }
+  .calendar-cell {
+    background: var(--bg-surface); min-height: 112px; padding: 10px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    cursor: pointer; transition: all 0.15s ease; position: relative;
+  }
+  .calendar-cell:hover { background: var(--bg-hover); z-index: 2; box-shadow: inset 0 0 0 2px var(--groww-green); }
+  .calendar-cell.disabled { background: var(--bg-body); opacity: 0.45; cursor: default; }
+  .calendar-cell.disabled:hover { box-shadow: none; }
+  .calendar-cell.weekend { background: var(--bg-body); }
+  .calendar-cell.today { box-shadow: inset 0 0 0 2px var(--groww-blue); }
+
+  .calendar-cell.profit { background: var(--groww-green-tint); border-left: 3px solid var(--groww-green); }
+  .calendar-cell.profit:hover { background: rgba(0, 208, 156, 0.2); }
+  .calendar-cell.loss { background: var(--groww-red-tint); border-left: 3px solid var(--groww-red); }
+  .calendar-cell.loss:hover { background: rgba(255, 82, 82, 0.2); }
+
+  .cell-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .cell-date { font-size: 13px; font-weight: 700; font-family: var(--font-mono); color: var(--text-primary); }
+  .cell-today-pill {
+    font-size: 9px; font-weight: 800; background: var(--groww-blue); color: #FFFFFF;
+    padding: 1px 6px; border-radius: 4px; letter-spacing: 0.4px;
+  }
+  .cell-weekend-label { font-size: 10px; font-weight: 600; color: var(--text-muted); }
+  .cell-pnl-wrap { display: flex; flex-direction: column; gap: 2px; text-align: right; margin-top: 6px; }
+  .cell-pnl { font-size: 14px; font-weight: 700; font-family: var(--font-mono); }
+  .cell-meta { font-size: 10px; color: var(--text-secondary); font-family: var(--font-mono); }
+
+  /* Day Details Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(11, 14, 20, 0.78);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-box {
+    background: var(--bg-surface); border-radius: var(--radius-lg); border: 1px solid var(--line-border);
+    width: 100%; max-width: 780px; max-height: 88dvh; overflow-y: auto; padding: 20px 22px;
+    box-shadow: var(--shadow-dropdown);
+  }
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--line-border); padding-bottom: 12px; margin-bottom: 16px;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+
+  .table-scroll { overflow-x: auto; width: 100%; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+  .data-table th {
+    background: var(--bg-surface-elevated); color: var(--text-secondary); font-weight: 700;
+    font-size: 11px; padding: 9px 10px; border-bottom: 1px solid var(--line-border);
+    text-align: left; text-transform: uppercase;
+  }
+  .data-table th.num, .data-table td.num { text-align: right; }
+  .data-table td {
+    padding: 9px 10px; border-bottom: 1px solid var(--line-subtle);
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-primary);
+  }
+  .data-table tr:hover td { background: var(--bg-hover); }
+
+  /* Responsive Breakpoints (Matching index.html) */
+  @media (max-width: 1024px) {
+    .groww-main-header { padding: 0 16px; }
+    .groww-sub-nav { padding: 0 16px; }
+    .groww-indices-strip { padding: 8px 16px; }
+    .groww-workspace { padding: 16px; }
+  }
+  @media (max-width: 768px) {
+    .groww-main-header { height: auto; min-height: 54px; padding: 8px 12px; flex-wrap: wrap; gap: 8px; }
+    .groww-header-left { gap: 10px; flex-wrap: wrap; }
+    .groww-brand-title { font-size: 16px; }
+    .groww-nav-tab { padding: 5px 8px; font-size: 12px; }
+    .groww-tab-badge { display: none; }
+    .groww-header-right { gap: 6px; flex-wrap: wrap; margin-left: auto; }
+    .groww-avatar-name { display: none; }
+    .groww-sub-nav { height: auto; padding: 0 12px; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+    .groww-sub-nav::-webkit-scrollbar { display: none; }
+    .groww-sub-tab { padding: 10px; font-size: 12px; white-space: nowrap; }
+    .groww-terminal-btn { padding: 5px 10px; font-size: 11px; white-space: nowrap; flex-shrink: 0; }
+    .groww-indices-strip { padding: 8px 12px; gap: 8px; scrollbar-width: none; }
+    .groww-indices-strip::-webkit-scrollbar { display: none; }
+    .groww-workspace { padding: 12px; gap: 14px; }
+    .groww-card, .pos-monitor-card { padding: 16px; }
+    .holdings-main-value { font-size: 26px; margin: 6px 0 12px 0; }
+    .holdings-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .groww-banner-box { flex-direction: column; align-items: flex-start; padding: 12px 14px; gap: 10px; }
+    .calendar-weekdays, .calendar-grid { min-width: 540px; }
+    .calendar-cell { min-height: 82px; padding: 6px; }
+    .cell-pnl { font-size: 12px; }
+    .modal-box { padding: 14px; max-height: 92dvh; }
+    .modal-header { flex-wrap: wrap; gap: 8px; }
+  }
+  @media (max-width: 480px) {
+    .holdings-stats-grid { grid-template-columns: 1fr; }
+    .pos-risk-strip { grid-template-columns: 1fr; }
+    .groww-main-header .groww-header-left { width: 100%; justify-content: space-between; }
+    .groww-main-header .groww-header-right { width: 100%; justify-content: space-between; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 1. Groww Main Header (Exact Match to Dashboard) -->
+<header class="groww-main-header">
+  <div class="groww-header-left">
+    <a href="/" class="groww-brand">
+      <div class="groww-logo-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM13 17H11V15H13V17ZM13 13H11V7H13V13Z" />
+        </svg>
+      </div>
+      <span class="groww-brand-title">Groww</span>
+    </a>
+
+    <nav class="groww-nav-tabs">
+      <a href="/?tab=holdings" class="groww-nav-tab">Stocks</a>
+      <a href="/?tab=explore" class="groww-nav-tab active">
+        F&amp;O <span class="groww-tab-badge">Active</span>
+      </a>
+      <a href="/strategy" class="groww-nav-tab">Strategy</a>
+    </nav>
+  </div>
+
+  <div class="groww-header-right">
+    <span class="badge-mode badge-paper" id="modeBadge" style="background:rgba(245,158,11,0.15); color:#F59E0B; border:1px solid rgba(245,158,11,0.3); padding:4px 9px; border-radius:4px; font-weight:700; font-size:11px;">
+      ● PAPER MODE
+    </span>
+    <a href="/?tab=charges" class="btn btn-outline btn-sm">🧾 Charges</a>
+    <button class="groww-theme-toggle" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Dark / Light Mode">
+      <span id="themeToggleIcon">☀️</span>
+    </button>
+    <div class="groww-avatar-chip" id="userProfileChip">
+      <div class="groww-avatar-img">T</div>
+      <span class="groww-avatar-name" id="userNameNav">Trader</span>
+      <button class="btn btn-outline btn-sm" style="padding:2px 8px; font-size:10px;" onclick="handleLogout()">Logout</button>
+    </div>
+  </div>
+</header>
+
+<!-- 2. Groww Sub-Navigation Bar -->
+<div class="groww-sub-nav">
+  <div class="groww-sub-tabs">
+    <a href="/?tab=explore" class="groww-sub-tab">Explore</a>
+    <a href="/?tab=holdings" class="groww-sub-tab">Holdings</a>
+    <a href="/?tab=positions" class="groww-sub-tab">Positions</a>
+    <a href="/?tab=orders" class="groww-sub-tab">Orders</a>
+    <a href="/?tab=watchlist" class="groww-sub-tab">Watchlist</a>
+    <a href="/calendar" class="groww-sub-tab active">Calendar</a>
+    <a href="/?tab=charges" class="groww-sub-tab">Charges</a>
+  </div>
+  <a href="/?tab=explore" class="groww-terminal-btn" title="Open Options Terminal">
+    <span class="terminal-bars">0|0</span> Terminal
+  </a>
+</div>
+
+<!-- 3. Groww Live Indices Ticker Strip -->
+<div class="groww-indices-strip">
+  <a href="/?tab=explore" class="groww-index-card">
+    <span class="index-card-title">NIFTY</span>
+    <span class="index-card-val" id="tickerNiftyVal">–</span>
+    <span class="index-card-chg gain" id="tickerNiftyChg">–</span>
+  </a>
+  <a href="/?tab=explore" class="groww-index-card">
+    <span class="index-card-title">SENSEX</span>
+    <span class="index-card-val" id="tickerSensexVal">–</span>
+    <span class="index-card-chg gain" id="tickerSensexChg">–</span>
+  </a>
+  <a href="/?tab=explore" class="groww-index-card">
+    <span class="index-card-title">BANKNIFTY</span>
+    <span class="index-card-val" id="tickerBnVal">–</span>
+    <span class="index-card-chg gain" id="tickerBnChg">–</span>
+  </a>
+  <a href="/?tab=explore" class="groww-index-card">
+    <span class="index-card-title">MIDCPNIFTY</span>
+    <span class="index-card-val" id="tickerMidcpVal">–</span>
+    <span class="index-card-chg gain" id="tickerMidcpChg">–</span>
+  </a>
+  <a href="/?tab=explore" class="groww-index-card">
+    <span class="index-card-title">FINNIFTY</span>
+    <span class="index-card-val" id="tickerFinniftyVal">–</span>
+    <span class="index-card-chg gain" id="tickerFinniftyChg">–</span>
+  </a>
+
+  <div style="margin-left:auto; display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text-muted); font-family:var(--font-mono); white-space:nowrap;">
+    <span style="width:6px; height:6px; background:var(--groww-green); border-radius:50%; display:inline-block;"></span>
+    <span id="marketStatusText">Trading Journal Connected</span>
+  </div>
+</div>
+
+<!-- 4. Main Workspace (Matching Dashboard Groww Layout) -->
+<div class="groww-workspace">
+
+  <!-- Top Category Pills -->
+  <div class="groww-pills-row">
+    <a href="/?tab=holdings" class="groww-filter-pill">HOLDINGS</a>
+    <a href="/?tab=positions" class="groww-filter-pill">POSITIONS</a>
+    <a href="/calendar" class="groww-filter-pill active">P&amp;L CALENDAR</a>
+    <a href="/?tab=charges" class="groww-filter-pill">CHARGES LEDGER</a>
+    <a href="/strategy" class="groww-filter-pill">STRANGLE DESK</a>
+  </div>
+
+  <!-- 5. Top 2-Card Summary Grid (Same UI as Holdings / Positions / Charges) -->
+  <div class="groww-holdings-grid">
+    <!-- Left Card: Monthly Net Realised P&L -->
+    <div class="groww-card">
+      <div class="holdings-header-row" id="calMonthHeaderLabel">
+        MONTH NET REALISED P&amp;L
+      </div>
+      <div class="holdings-main-value num" id="statNetPnl">+₹0.00</div>
+
+      <div class="groww-dashed-line"></div>
+
+      <div class="holdings-stats-grid">
+        <div>
+          <div class="stat-col-label">Win Rate</div>
+          <div class="stat-col-val num" id="statWinRate">0.0%</div>
+        </div>
+        <div>
+          <div class="stat-col-label">Green / Red Days</div>
+          <div class="stat-col-val num" id="statDaysRatio">0 Green · 0 Red</div>
+        </div>
+        <div>
+          <div class="stat-col-label">Regulatory Charges</div>
+          <div class="stat-col-val num" id="statCharges" style="color:var(--groww-amber);">₹0.00</div>
+        </div>
+      </div>
+
+      <!-- Bottom Month Controls Banner -->
+      <div class="groww-banner-box">
+        <div>
+          <div class="banner-title">Month Selector &amp; Journal</div>
+          <div class="banner-subtitle">Click any trading day below to inspect trade fills &amp; charges</div>
+        </div>
+        <div class="month-nav-controls">
+          <button type="button" class="btn btn-outline btn-sm" onclick="changeMonth(-1)">◀ Prev</button>
+          <span class="month-title" id="monthDisplay">December 2026</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="changeMonth(1)">Next ▶</button>
+          <button type="button" class="btn-track-green" onclick="goToCurrentMonth()">Today</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Card: Monthly Highlights & Extremes -->
+    <div class="pos-monitor-card">
+      <div class="pos-monitor-header">
+        <span class="pos-monitor-title">Monthly Performance Highlights</span>
+        <span class="pos-monitor-badge" id="calMonthTradesBadge">0 TRADES</span>
+      </div>
+
+      <div class="pos-risk-strip">
+        <div class="pos-risk-pill">
+          <div class="pos-risk-pill-label">Best Trading Day</div>
+          <div class="pos-risk-pill-val gain" id="statBestDay">–</div>
+        </div>
+        <div class="pos-risk-pill">
+          <div class="pos-risk-pill-label">Worst Trading Day</div>
+          <div class="pos-risk-pill-val loss" id="statWorstDay">–</div>
+        </div>
+        <div class="pos-risk-pill">
+          <div class="pos-risk-pill-label">Month Gross P&amp;L</div>
+          <div class="pos-risk-pill-val" id="statGrossPnl">₹0.00</div>
+        </div>
+        <div class="pos-risk-pill">
+          <div class="pos-risk-pill-label">Avg P&amp;L / Active Day</div>
+          <div class="pos-risk-pill-val" id="statAvgDayPnl">₹0.00</div>
+        </div>
+      </div>
+
+      <div class="groww-banner-box" style="margin-top:0;">
+        <div>
+          <div class="banner-title">Date-Wise Tax &amp; Brokerage Audit</div>
+          <div class="banner-subtitle">View lifetime &amp; daily STT, brokerage, exchange, SEBI &amp; GST breakdown</div>
+        </div>
+        <a href="/?tab=charges" class="btn-track-green">Open Charges</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Full-Width P&L Calendar Grid Card -->
+  <div class="groww-card" style="padding:0; overflow:hidden;">
+    <div style="padding:16px 20px; background:var(--bg-surface-header); border-bottom:1px solid var(--line-border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span style="font-size:16px; font-weight:700; color:var(--text-primary);">Daily P&amp;L Calendar</span>
+        <span style="font-size:11px; color:var(--text-muted);">Net realised P&amp;L after brokerage &amp; taxes</span>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="loadMonthCalendar()">🔄 Refresh</button>
+    </div>
+
+    <div class="calendar-container">
+      <div class="calendar-weekdays">
+        <div class="calendar-weekday">Mon</div>
+        <div class="calendar-weekday">Tue</div>
+        <div class="calendar-weekday">Wed</div>
+        <div class="calendar-weekday">Thu</div>
+        <div class="calendar-weekday">Fri</div>
+        <div class="calendar-weekday" style="color:var(--text-muted);">Sat</div>
+        <div class="calendar-weekday" style="color:var(--text-muted);">Sun</div>
+      </div>
+      <div class="calendar-grid" id="calendarGrid">
+        <!-- Rendered dynamically via JavaScript -->
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Day Detailed History Modal -->
+<div class="modal-overlay" id="dayModal" onclick="if (event.target === this) closeDayModal()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">
+        <span>📅 Trading History for <span id="modalDateTitle" style="color:var(--groww-green);">–</span></span>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeDayModal()">✕ Close</button>
+    </div>
+
+    <!-- Day Summary Chips -->
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; background:var(--bg-surface-elevated); padding:12px; border-radius:var(--radius-sm); border:1px solid var(--line-border); margin-bottom:16px;">
+      <div>
+        <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Net Realised P&amp;L</div>
+        <div style="font-size:16px; font-weight:700; font-family:var(--font-mono);" id="modalNetPnl">₹0.00</div>
+      </div>
+      <div>
+        <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Gross P&amp;L</div>
+        <div style="font-size:14px; font-weight:700; font-family:var(--font-mono);" id="modalGrossPnl">₹0.00</div>
+      </div>
+      <div>
+        <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Charges &amp; Brokerage</div>
+        <div style="font-size:14px; font-weight:700; font-family:var(--font-mono); color:var(--groww-amber);" id="modalCharges">₹0.00</div>
+      </div>
+      <div>
+        <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Total Trades</div>
+        <div style="font-size:14px; font-weight:700; font-family:var(--font-mono);" id="modalTradesCount">0</div>
+      </div>
+    </div>
+
+    <!-- Strategy Trades Section -->
+    <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:8px;">
+      <span>⚡ Algorithmic Strategy Trades</span>
+    </div>
+    <div class="table-scroll" style="margin-bottom:16px;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Trade ID</th>
+            <th>Strategy</th>
+            <th class="num">Entry Spot</th>
+            <th>Entry Time</th>
+            <th>Exit Time</th>
+            <th>Reason</th>
+            <th class="num">Charges</th>
+            <th class="num">Net P&amp;L</th>
+          </tr>
+        </thead>
+        <tbody id="modalStratTradesBody">
+          <tr><td colspan="8" style="text-align:center; padding:18px; color:var(--text-muted);">No strategy trades executed on this date.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Regular Executed Orders & Trades -->
+    <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:8px;">
+      <span>📋 All Order Fills &amp; Trades</span>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Symbol</th>
+            <th>Side</th>
+            <th class="num">Qty</th>
+            <th class="num">Fill Price</th>
+            <th class="num">Brokerage</th>
+            <th>Order ID</th>
+          </tr>
+        </thead>
+        <tbody id="modalRegularTradesBody">
+          <tr><td colspan="7" style="text-align:center; padding:18px; color:var(--text-muted);">No individual order fills recorded on this date.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// --- Theme System (Synced with Main Dashboard) ---
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  try { localStorage.setItem('groww_theme', theme); } catch (_) {}
+  const icon = document.getElementById('themeToggleIcon');
+  if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+}
+function initTheme() {
+  let saved = 'dark';
+  try { saved = localStorage.getItem('groww_theme') || 'dark'; } catch (_) {}
+  applyTheme(saved);
+}
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+}
+initTheme();
+
+let currentYear = 2026;
+let currentMonth = 12;
+const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+async function init() {
+  const d = new Date();
+  currentYear = d.getFullYear();
+  currentMonth = d.getMonth() + 1;
+  checkAuth();
+  loadMonthCalendar();
+  connectLiveTicker();
+}
+
+async function checkAuth() {
+  try {
+    const token = localStorage.getItem('auth_token');
+    const headers = {};
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    const res = await fetch('/api/auth/me', { headers });
+    if (res.status === 401) {
+      window.location.href = '/login';
+      return;
+    }
+    const data = await res.json();
+    if (data.success && data.user) {
+      document.getElementById('userNameNav').textContent = data.user.name || 'Trader';
+    } else {
+      window.location.href = '/login';
+    }
+  } catch (_) {}
+}
+
+async function handleLogout() {
+  const token = localStorage.getItem('auth_token');
+  const headers = {};
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  await fetch('/api/auth/logout', { method: 'POST', headers });
+  localStorage.removeItem('auth_token');
+  localStorage.removeItem('auth_user');
+  document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+  window.location.href = '/login';
+}
+
+function connectLiveTicker() {
+  try {
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${proto}//${window.location.host}`);
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if ((m.type === 'chain' || m.type === 'init') && m.spots) {
+        updateIndexTicker('NIFTY', m.spots.NIFTY, 'tickerNiftyVal', 'tickerNiftyChg');
+        updateIndexTicker('SENSEX', m.spots.SENSEX, 'tickerSensexVal', 'tickerSensexChg');
+        updateIndexTicker('BANKNIFTY', m.spots.BANKNIFTY, 'tickerBnVal', 'tickerBnChg');
+        updateIndexTicker('MIDCPNIFTY', m.spots.MIDCPNIFTY, 'tickerMidcpVal', 'tickerMidcpChg');
+        updateIndexTicker('FINNIFTY', m.spots.FINNIFTY, 'tickerFinniftyVal', 'tickerFinniftyChg');
+      }
+    };
+  } catch (_) {}
+}
+
+function updateIndexTicker(_sym, data, valId, chgId) {
+  if (!data || data.ltp == null) return;
+  const valEl = document.getElementById(valId);
+  const chgEl = document.getElementById(chgId);
+  if (valEl) valEl.textContent = Number(data.ltp).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (chgEl && data.change != null) {
+    const chg = Number(data.change);
+    const pct = Number(data.changePct || 0);
+    chgEl.textContent = `${chg >= 0 ? '+' : ''}${chg.toFixed(2)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+    chgEl.className = `index-card-chg ${chg >= 0 ? 'gain' : 'loss'}`;
+  }
+}
+
+function getFormattedMonth() {
+  return `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+}
+
+function changeMonth(delta) {
+  currentMonth += delta;
+  if (currentMonth > 12) {
+    currentMonth = 1;
+    currentYear++;
+  } else if (currentMonth < 1) {
+    currentMonth = 12;
+    currentYear--;
+  }
+  loadMonthCalendar();
+}
+
+function goToCurrentMonth() {
+  const d = new Date();
+  currentYear = d.getFullYear();
+  currentMonth = d.getMonth() + 1;
+  loadMonthCalendar();
+}
+
+async function loadMonthCalendar() {
+  const ym = getFormattedMonth();
+  const label = `${monthNames[currentMonth - 1]} ${currentYear}`;
+  document.getElementById('monthDisplay').textContent = label;
+  const hdrLabel = document.getElementById('calMonthHeaderLabel');
+  if (hdrLabel) hdrLabel.textContent = `MONTH NET REALISED P&L (${label.toUpperCase()})`;
+
+  try {
+    const res = await fetch(`/api/calendar/month?month=${ym}`);
+    const data = await res.json();
+    renderSummary(data.summary);
+    renderGrid(data.days);
+  } catch (err) {
+    console.error('Failed to load month calendar:', err);
+  }
+}
+
+function renderSummary(s) {
+  if (!s) return;
+  const netVal = Number(s.totalNetPnl || 0);
+  const netEl = document.getElementById('statNetPnl');
+  netEl.textContent = `${netVal >= 0 ? '▲ +' : '▼ -'}₹${Math.abs(netVal).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+  netEl.className = `holdings-main-value num ${netVal >= 0 ? 'gain' : 'loss'}`;
+
+  document.getElementById('statWinRate').textContent = `${s.winRatePct || 0}%`;
+  document.getElementById('statDaysRatio').innerHTML = `<span style="color:var(--groww-green);">${s.greenDays || 0} Green</span> · <span style="color:var(--groww-red);">${s.redDays || 0} Red</span>`;
+  document.getElementById('statCharges').textContent = `₹${Number(s.totalCharges || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+
+  const badgeEl = document.getElementById('calMonthTradesBadge');
+  if (badgeEl) badgeEl.textContent = `${s.totalTrades || 0} TRADES`;
+
+  const grossEl = document.getElementById('statGrossPnl');
+  if (grossEl) {
+    const g = Number(s.totalGrossPnl || 0);
+    grossEl.textContent = `${g >= 0 ? '+' : '-'}₹${Math.abs(g).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+    grossEl.style.color = g >= 0 ? 'var(--groww-green)' : 'var(--groww-red)';
+  }
+
+  const avgEl = document.getElementById('statAvgDayPnl');
+  if (avgEl) {
+    const activeDays = (s.greenDays || 0) + (s.redDays || 0);
+    const avg = activeDays > 0 ? netVal / activeDays : 0;
+    avgEl.textContent = `${avg >= 0 ? '+' : '-'}₹${Math.abs(avg).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+    avgEl.style.color = avg >= 0 ? 'var(--groww-green)' : 'var(--groww-red)';
+  }
+
+  const bestEl = document.getElementById('statBestDay');
+  bestEl.textContent = s.bestDay
+    ? `+₹${s.bestDay.net_pnl.toLocaleString('en-IN', { minimumFractionDigits: 2 })} (${s.bestDay.date.slice(8)})`
+    : '–';
+
+  const worstEl = document.getElementById('statWorstDay');
+  worstEl.textContent = s.worstDay
+    ? `${s.worstDay.net_pnl < 0 ? '-' : '+'}₹${Math.abs(s.worstDay.net_pnl).toLocaleString('en-IN', { minimumFractionDigits: 2 })} (${s.worstDay.date.slice(8)})`
+    : '–';
+}
+
+function renderGrid(daysMap) {
+  const grid = document.getElementById('calendarGrid');
+  grid.innerHTML = '';
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const firstDayObj = new Date(Date.UTC(currentYear, currentMonth - 1, 1));
+  let startDayOfWeek = firstDayObj.getUTCDay() - 1;
+  if (startDayOfWeek === -1) startDayOfWeek = 6;
+
+  const daysInMonth = new Date(Date.UTC(currentYear, currentMonth, 0)).getUTCDate();
+  const daysInPrevMonth = new Date(Date.UTC(currentYear, currentMonth - 1, 0)).getUTCDate();
+
+  for (let i = startDayOfWeek - 1; i >= 0; i--) {
+    const prevDateNum = daysInPrevMonth - i;
+    const cell = document.createElement('div');
+    cell.className = 'calendar-cell disabled';
+    cell.innerHTML = `<div class="cell-top"><span class="cell-date">${prevDateNum}</span></div>`;
+    grid.appendChild(cell);
+  }
+
+  for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+    const dateStr = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+    const dateObj = new Date(Date.UTC(currentYear, currentMonth - 1, dayNum));
+    const dayOfWeek = dateObj.getUTCDay();
+    const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+    const dayData = daysMap ? daysMap[dateStr] : null;
+    const isToday = (dateStr === todayStr);
+
+    const cell = document.createElement('div');
+    let cellClass = 'calendar-cell';
+    if (isToday) cellClass += ' today';
+    if (isWeekend) cellClass += ' weekend';
+
+    let pnlHtml = '';
+    if (dayData && (dayData.trades_count > 0 || dayData.net_pnl !== 0)) {
+      if (dayData.net_pnl > 0) {
+        cellClass += ' profit';
+        pnlHtml = `
+          <div class="cell-pnl-wrap">
+            <span class="cell-pnl gain">▲ +₹${dayData.net_pnl.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+            <span class="cell-meta">${dayData.trades_count} trade${dayData.trades_count > 1 ? 's' : ''} · Chg: ₹${Math.round(dayData.charges)}</span>
+          </div>
+        `;
+      } else if (dayData.net_pnl < 0) {
+        cellClass += ' loss';
+        pnlHtml = `
+          <div class="cell-pnl-wrap">
+            <span class="cell-pnl loss">▼ -₹${Math.abs(dayData.net_pnl).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+            <span class="cell-meta">${dayData.trades_count} trade${dayData.trades_count > 1 ? 's' : ''} · Chg: ₹${Math.round(dayData.charges)}</span>
+          </div>
+        `;
+      } else {
+        pnlHtml = `
+          <div class="cell-pnl-wrap">
+            <span class="cell-pnl" style="color:var(--text-muted);">₹0.00</span>
+            <span class="cell-meta">Flat</span>
+          </div>
+        `;
+      }
+    } else if (isWeekend) {
+      pnlHtml = `<div class="cell-pnl-wrap"><span class="cell-weekend-label">Market Closed</span></div>`;
+    }
+
+    cell.className = cellClass;
+    cell.innerHTML = `
+      <div class="cell-top">
+        <span class="cell-date">${String(dayNum).padStart(2, '0')}</span>
+        ${isToday ? '<span class="cell-today-pill">TODAY</span>' : ''}
+      </div>
+      ${pnlHtml}
+    `;
+    cell.onclick = () => openDayDetails(dateStr);
+    grid.appendChild(cell);
+  }
+
+  const totalCells = startDayOfWeek + daysInMonth;
+  const remainingCells = (7 - (totalCells % 7)) % 7;
+  for (let i = 1; i <= remainingCells; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'calendar-cell disabled';
+    cell.innerHTML = `<div class="cell-top"><span class="cell-date">${i}</span></div>`;
+    grid.appendChild(cell);
+  }
+}
+
+async function openDayDetails(dateStr) {
+  try {
+    const res = await fetch(`/api/calendar/day?date=${dateStr}`);
+    const data = await res.json();
+
+    document.getElementById('modalDateTitle').textContent = dateStr;
+    const s = data.summary;
+
+    const netEl = document.getElementById('modalNetPnl');
+    netEl.textContent = `${s.net_pnl >= 0 ? '+' : ''}₹${s.net_pnl.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+    netEl.className = `${s.net_pnl >= 0 ? 'gain' : 'loss'}`;
+
+    document.getElementById('modalGrossPnl').textContent = `₹${s.gross_pnl.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+    document.getElementById('modalCharges').textContent = `₹${s.charges.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+    document.getElementById('modalTradesCount').textContent = `${s.trades_count} (${s.win_trades} Won · ${s.loss_trades} Lost)`;
+
+    const stratBody = document.getElementById('modalStratTradesBody');
+    stratBody.innerHTML = '';
+    if (data.strategyTrades && data.strategyTrades.length > 0) {
+      data.strategyTrades.forEach((t) => {
+        const tr = document.createElement('tr');
+        const net = t.net_pnl || 0;
+        tr.innerHTML = `
+          <td><strong>${t.trade_id}</strong></td>
+          <td>${t.instrument} Strangle</td>
+          <td class="num">${t.entry_spot ? Number(t.entry_spot).toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '–'}</td>
+          <td>${formatTime(t.entry_time)}</td>
+          <td>${t.exit_time ? formatTime(t.exit_time) : '<span style="color:var(--groww-green); font-weight:700;">OPEN</span>'}</td>
+          <td><span style="font-size:11px; padding:2px 6px; border-radius:4px; background:var(--bg-surface-elevated);">${t.exit_reason || 'RUNNING'}</span></td>
+          <td class="num" style="color:var(--text-muted);">₹${Number(t.total_charges || 0).toFixed(2)}</td>
+          <td class="num ${net >= 0 ? 'gain' : 'loss'}">${net >= 0 ? '+' : ''}₹${Number(net).toFixed(2)}</td>
+        `;
+        stratBody.appendChild(tr);
+      });
+    } else {
+      stratBody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px; color:var(--text-muted);">No strategy trades executed on this date.</td></tr>';
+    }
+
+    const regBody = document.getElementById('modalRegularTradesBody');
+    regBody.innerHTML = '';
+    if (data.regularTrades && data.regularTrades.length > 0) {
+      data.regularTrades.forEach((t) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${formatTime(t.executed_at)}</td>
+          <td><strong>${t.symbol}</strong></td>
+          <td><span style="color:${t.side === 'BUY' ? 'var(--groww-green)' : 'var(--groww-red)'}; font-weight:700;">${t.side}</span></td>
+          <td class="num">${t.qty}</td>
+          <td class="num">₹${Number(t.price).toFixed(2)}</td>
+          <td class="num" style="color:var(--text-muted);">₹${Number(t.brokerage || 0).toFixed(2)}</td>
+          <td style="font-size:11px; color:var(--text-muted);">${t.order_id}</td>
+        `;
+        regBody.appendChild(tr);
+      });
+    } else {
+      regBody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:18px; color:var(--text-muted);">No individual order fills recorded on this date.</td></tr>';
+    }
+
+    document.getElementById('dayModal').classList.add('active');
+  } catch (err) {
+    alert('Failed to load day details: ' + err.message);
+  }
+}
+
+function closeDayModal() {
+  document.getElementById('dayModal').classList.remove('active');
+}
+
+function formatTime(s) {
+  if (!s) return '–';
+  const d = new Date(s);
+  return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeDayModal();
+});
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

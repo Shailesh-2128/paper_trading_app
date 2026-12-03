@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create Account — Groww F&amp;O Trading Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-body: #0B0E14;
+    --bg-surface: #121824;
+    --bg-surface-header: #172030;
+    --bg-input: #151B27;
+    --line-border: #232D3F;
+    --line-focus: #00D09C;
+
+    --text-primary: #FFFFFF;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+
+    --groww-green: #00D09C;
+    --groww-red: #FF5252;
+    --groww-blue: #536DFE;
+
+    --font-apple: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "SF Pro", -apple-system-subheadline, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", Monaco, Menlo, Consolas, monospace;
+
+    --radius-sm: 6px;
+    --radius-md: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-body);
+    color: var(--text-primary);
+    font-family: var(--font-apple);
+    font-size: 13px;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .auth-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--line-border);
+    border-radius: var(--radius-md);
+    width: 100%;
+    max-width: 440px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+  }
+
+  .auth-header {
+    padding: 32px 32px 24px;
+    border-bottom: 1px solid var(--line-border);
+    background: var(--bg-surface-header);
+    text-align: left;
+  }
+
+  .brand-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin-bottom: 12px;
+  }
+  .brand-logo-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00D09C 0%, #00B4D8 50%, #536DFE 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 10px rgba(0, 208, 156, 0.4);
+  }
+  .brand-logo-icon svg { width: 18px; height: 18px; fill: #FFFFFF; }
+
+  .auth-title { font-size: 20px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.015em; }
+  .auth-subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+  .auth-body { padding: 28px 32px; display: flex; flex-direction: column; gap: 16px; }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-input {
+    font-family: var(--font-apple);
+    font-size: 14px;
+    padding: 11px 14px;
+    border: 1px solid var(--line-border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-input);
+    color: #FFFFFF;
+    outline: none;
+    transition: all 0.15s ease;
+  }
+  .form-input:focus { border-color: var(--line-focus); box-shadow: 0 0 0 3px rgba(0, 208, 156, 0.15); }
+
+  .error-banner {
+    display: none;
+    background: rgba(255, 82, 82, 0.12);
+    color: var(--groww-red);
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid rgba(255, 82, 82, 0.3);
+  }
+
+  .btn-submit {
+    background: var(--groww-green);
+    color: #000000;
+    font-family: var(--font-apple);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    border: none;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 6px;
+    transition: opacity 0.15s ease;
+  }
+  .btn-submit:hover { opacity: 0.92; }
+  .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .auth-footer {
+    padding: 18px 32px;
+    background: var(--bg-surface-header);
+    border-top: 1px solid var(--line-border);
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .auth-link { color: var(--groww-green); font-weight: 600; text-decoration: none; }
+  .auth-link:hover { text-decoration: underline; }
+
+  .db-status {
+    margin-top: 20px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .db-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--groww-green); box-shadow: 0 0 8px var(--groww-green); }
+
+  @media (max-width: 480px) {
+    body { padding: 14px; justify-content: flex-start; padding-top: 20px; }
+    .auth-header { padding: 22px 18px 18px; }
+    .auth-title { font-size: 18px; }
+    .auth-body { padding: 20px 18px; gap: 12px; }
+    .form-input { font-size: 16px; padding: 10px 12px; }
+    .auth-footer { padding: 14px 18px; }
+    .db-status { justify-content: center; text-align: center; flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="auth-card">
+  <div class="auth-header">
+    <div class="brand-badge">
+      <div class="brand-logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM13 17H11V15H13V17ZM13 13H11V7H13V13Z"/></svg>
+      </div>
+      <span>Groww F&amp;O Trading Terminal</span>
+    </div>
+    <h1 class="auth-title">Create your trader account</h1>
+    <p class="auth-subtitle">Get started with paper trading and live Angel One feeds</p>
+  </div>
+
+  <form id="signupForm" class="auth-body" onsubmit="handleSignup(event)">
+    <div id="errorBanner" class="error-banner"></div>
+
+    <div class="form-group">
+      <label class="form-label" for="name">Full Name</label>
+      <input type="text" id="name" class="form-input" placeholder="Ankit Sharma" required autocomplete="name" autofocus>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="email">Email Address</label>
+      <input type="email" id="email" class="form-input" placeholder="trader@example.com" required autocomplete="email">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="password">Password</label>
+      <input type="password" id="password" class="form-input" placeholder="••••••••" required autocomplete="new-password" minlength="6">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="phone">Phone Number (Optional)</label>
+      <input type="tel" id="phone" class="form-input" placeholder="+91 9876543210" autocomplete="tel">
+    </div>
+
+    <button type="submit" id="btnSubmit" class="btn-submit">Create Account</button>
+  </form>
+
+  <div class="auth-footer">
+    Already have an account? <a href="/login" class="auth-link">Sign In</a>
+  </div>
+</div>
+
+<div class="db-status">
+  <span class="db-dot"></span> Connected to PostgreSQL Cloud Database · Angel One Ready
+</div>
+
+<script>
+  async function handleSignup(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnSubmit');
+    const errBox = document.getElementById('errorBanner');
+    errBox.style.display = 'none';
+
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const phone = document.getElementById('phone').value.trim();
+
+    if (!name || !email || !password) {
+      errBox.textContent = 'Please fill out all required fields.';
+      errBox.style.display = 'block';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Creating account...';
+
+    try {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password, phone }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to create account');
+      }
+
+      if (data.token) {
+        localStorage.setItem('auth_token', data.token);
+        localStorage.setItem('auth_user', JSON.stringify(data.user));
+        document.cookie = 'token=' + encodeURIComponent(data.token) + '; path=/; max-age=604800; SameSite=Lax';
+      }
+      window.location.href = '/';
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Create Account';
+    }
+  }
+</script>
+</body>
+</html>

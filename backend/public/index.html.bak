@@ -1,0 +1,3348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BankNifty Algo Trader — Professional Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-paper: #F4F6F8;
+    --panel: #FFFFFF;
+    --ink: #14202B;
+    --muted: #566675;
+    --line: #DCE3EA;
+    --row-hover: #EEF2F6;
+    
+    --gain-green: #0B7A4B;
+    --gain-tint: #E3F4EA;
+    --loss-red: #C23B22;
+    --loss-tint: #FBE7E2;
+    
+    --brand-blue: #1D4ED8;
+    --brand-tint: #EFF6FF;
+    
+    --warning-amber: #A15C00;
+    --warning-tint: #FFF1D6;
+
+    --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* 1. Top Ticker Strip (32px) */
+  .ticker-strip {
+    height: 32px; background: #0F172A; color: #CBD5E1; font-family: var(--font-mono);
+    font-size: 11px; display: flex; align-items: center; padding: 0 16px; border-bottom: 1px solid #1E293B;
+    justify-content: space-between; overflow: hidden;
+  }
+  .ticker-items { display: flex; align-items: center; gap: 20px; }
+  .ticker-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .ticker-item.clickable { cursor: pointer; padding: 3px 8px; border-radius: 4px; transition: background 0.15s; }
+  .ticker-item.clickable:hover { background: #1E293B; }
+  .ticker-name { color: #94A3B8; font-weight: 500; }
+  .ticker-val { color: #F8FAFC; font-weight: 600; }
+  .ticker-change.up { color: #4ADE80; }
+  .ticker-change.down { color: #F87171; }
+  .ticker-controls { display: flex; align-items: center; gap: 8px; color: #64748B; font-size: 11px; }
+
+  /* Index Switcher Tabs */
+  .index-tabs { display: flex; gap: 4px; background: #F1F5F9; padding: 3px; border-radius: 8px; border: 1px solid var(--line); }
+  .index-tab {
+    padding: 5px 12px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .index-tab:hover { color: var(--ink); }
+  .index-tab.active {
+    background: var(--panel);
+    color: var(--brand-blue);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    font-weight: 700;
+  }
+
+  /* 2. Header (48px) */
+  header {
+    height: 48px; background: var(--panel); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  header.live-mode { border-bottom: 2px solid var(--loss-red); }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .brand-logo { font-size: 14px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+  .brand-icon {
+    width: 20px; height: 20px; background: var(--brand-blue); border-radius: 4px;
+    display: flex; align-items: center; justify-content: center; color: #FFF; font-size: 10px; font-weight: 700;
+  }
+  .market-status-chip {
+    font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 4px;
+    background: var(--gain-tint); color: var(--gain-green); display: flex; align-items: center; gap: 6px;
+  }
+  .feed-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gain-green); }
+
+  .header-funds-summary {
+    display: flex; align-items: baseline; gap: 14px; font-family: var(--font-mono); font-size: 12px; margin-left: auto;
+  }
+  .funds-label { color: var(--muted); font-family: var(--font-sans); font-size: 11px; margin-right: 4px; }
+  .header-right { display: flex; align-items: center; gap: 10px; margin-left: 16px; }
+
+  /* Mode Badges */
+  .badge-mode {
+    font-size: 11px; font-weight: 700; font-family: var(--font-mono); letter-spacing: 0.5px;
+    padding: 3px 9px; border-radius: 4px; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .badge-paper { background: var(--warning-tint); color: var(--warning-amber); border: 1px solid #FCD34D; }
+  .badge-live { background: var(--loss-red); color: #FFFFFF; font-weight: 700; }
+
+  /* 3. Main Workspace Container */
+  .app-container { display: flex; position: relative; min-height: calc(100vh - 80px); }
+
+  /* Left Sidebar Navigation */
+  .sidebar-nav {
+    width: 210px;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 0;
+    flex-shrink: 0;
+  }
+  .nav-group { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; }
+  .nav-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; padding: 8px 10px 4px; }
+  .nav-link {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--radius-sm);
+    color: var(--muted); text-decoration: none; font-weight: 600; font-size: 13px; transition: all 0.15s ease;
+  }
+  .nav-link:hover { background: var(--row-hover); color: var(--ink); }
+  .nav-link.active { background: var(--brand-tint); color: var(--brand-blue); }
+  .nav-link .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .nav-badge { margin-left: auto; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+  .nav-badge-green { background: var(--gain-tint); color: var(--gain-green); }
+
+  main {
+    flex: 1; padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; transition: margin-right 0.2s ease;
+  }
+  main.drawer-open { margin-right: 360px; }
+
+  /* Panel Cards */
+  .panel-card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden;
+  }
+  .panel-header {
+    padding: 10px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  .panel-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+
+  /* Numbers & Typography */
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+  .gain { color: var(--gain-green); font-weight: 600; }
+  .loss { color: var(--loss-red); font-weight: 600; }
+
+  /* Buttons */
+  .btn {
+    font-family: var(--font-sans); font-size: 12px; font-weight: 600; padding: 6px 12px;
+    border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center; gap: 5px; line-height: 1.2; transition: all 0.15s ease;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn-primary { background: var(--brand-blue); color: #FFFFFF; }
+  .btn-danger { background: var(--loss-red); color: #FFFFFF; }
+  .btn-danger-outline { background: #FFF; color: var(--loss-red); border-color: #FCA5A5; }
+  .btn-danger-outline:hover { background: var(--loss-tint); }
+  .btn-outline { background: var(--panel); color: var(--ink); border-color: var(--line); font-weight: 500; }
+  .btn-outline:hover { background: var(--row-hover); }
+  .btn-sm { font-size: 11px; padding: 4px 8px; }
+
+  /* Form Controls */
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
+  .form-input {
+    font-family: var(--font-mono); font-size: 13px; padding: 7px 10px; border: 1px solid var(--line);
+    border-radius: var(--radius-sm); background: var(--panel); color: var(--ink);
+  }
+  .form-select {
+    font-family: var(--font-sans); font-size: 12px; padding: 6px 10px; border: 1px solid var(--line);
+    border-radius: var(--radius-sm); background: var(--panel); color: var(--ink); cursor: pointer;
+  }
+  .segmented {
+    display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-paper); padding: 2px;
+    border-radius: var(--radius-sm); border: 1px solid var(--line);
+  }
+  .segmented-btn {
+    font-size: 12px; font-weight: 600; padding: 6px; text-align: center; border-radius: 4px;
+    cursor: pointer; border: none; background: transparent; color: var(--muted);
+  }
+  .segmented-btn.active-buy { background: var(--gain-green); color: #FFF; }
+  .segmented-btn.active-sell { background: var(--loss-red); color: #FFF; }
+  .segmented-btn.active-opt { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+
+  /* 4. Option Chain Table Styling */
+  .table-scroll { overflow-x: auto; max-height: 480px; }
+  .chain-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .chain-table th {
+    background: #F8FAFC; color: var(--muted); font-weight: 600; font-size: 11px; padding: 8px 10px;
+    border-bottom: 2px solid var(--line); text-align: right; user-select: none; position: sticky; top: 0; z-index: 2;
+  }
+  .chain-table th.center { text-align: center; }
+  .chain-table td {
+    padding: 7px 10px; border-bottom: 1px solid var(--line); height: 36px;
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  }
+  .chain-table tr:hover td { background: var(--row-hover); }
+  .chain-table td.strike-cell {
+    background: #F8FAFC; font-weight: 700; text-align: center; color: var(--ink);
+    border-left: 1px solid var(--line); border-right: 1px solid var(--line); width: 110px;
+  }
+  .chain-table tr.atm-row td { background: var(--warning-tint); }
+  .chain-table tr.atm-row td.strike-cell { background: #FDE68A; color: #78350F; font-weight: 800; }
+  .chain-table td.ce.itm { background: #FAFDFB; }
+  .chain-table td.pe.itm { background: #FAFDFB; }
+  
+  /* OI visual bar */
+  .oi-bar-cell { position: relative; }
+  .oi-bar {
+    position: absolute; right: 0; top: 6px; bottom: 6px; background: rgba(29, 78, 216, 0.08); pointer-events: none; border-radius: 2px;
+  }
+  .oi-bar-pe {
+    position: absolute; left: 0; top: 6px; bottom: 6px; background: rgba(29, 78, 216, 0.08); pointer-events: none; border-radius: 2px;
+  }
+
+  /* Trade Hover Buttons */
+  .ltp-hover-wrap { position: relative; cursor: pointer; font-weight: 700; }
+  .ltp-actions {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center; gap: 4px;
+    background: var(--row-hover);
+  }
+  .ltp-hover-wrap:hover .ltp-actions { display: flex; }
+  .action-chip {
+    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 3px; color: #FFF; border: none; cursor: pointer;
+  }
+  .action-chip.b { background: var(--gain-green); }
+  .action-chip.s { background: var(--loss-red); }
+
+  /* 5. Filter Pills & Status Badges */
+  .filter-group { display: flex; align-items: center; gap: 6px; }
+  .filter-pill {
+    font: inherit; font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 6px;
+    border: 1px solid var(--line); background: var(--bg-paper); color: var(--muted); cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-pill.active {
+    background: var(--ink); color: var(--panel); border-color: var(--ink);
+  }
+  .badge-pos {
+    display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;
+  }
+  .badge-pos.long { background: var(--gain-tint); color: var(--gain-green); }
+  .badge-pos.short { background: var(--loss-tint); color: var(--loss-red); }
+  .badge-pos.flat { background: #F1F5F9; color: #64748B; }
+
+  .badge-side {
+    display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;
+  }
+  .badge-buy { background: var(--gain-tint); color: var(--gain-green); }
+  .badge-sell { background: var(--loss-tint); color: var(--loss-red); }
+
+  .badge-status {
+    display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;
+  }
+  .badge-status.complete { background: var(--gain-tint); color: var(--gain-green); }
+  .badge-status.rejected { background: var(--loss-tint); color: var(--loss-red); }
+
+  /* 6. Right-Side Order Drawer (Desktop) & Bottom Sheet (Mobile) */
+  .order-drawer {
+    width: 360px; background: var(--panel); border-left: 1px solid var(--line);
+    position: fixed; top: 80px; bottom: 0; right: -360px; z-index: 60;
+    display: flex; flex-direction: column; box-shadow: -4px 0 20px rgba(0,0,0,0.06);
+    transition: right 0.25s ease-out;
+  }
+  .order-drawer.open { right: 0; }
+  .drawer-hdr {
+    padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; justify-content: space-between;
+  }
+  .drawer-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; flex: 1; }
+  .drawer-footer { padding: 14px 18px; border-top: 1px solid var(--line); background: var(--bg-paper); }
+
+  /* Margin Breakdown Box */
+  .margin-box {
+    background: var(--bg-paper); border: 1px solid var(--line); border-radius: var(--radius-sm);
+    padding: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 12px;
+  }
+  .margin-line { display: flex; justify-content: space-between; align-items: center; }
+  .margin-val { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .margin-banner {
+    padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    margin-top: 4px; display: flex; align-items: center; gap: 6px;
+  }
+  .margin-banner.ok { background: var(--gain-tint); color: var(--gain-green); }
+  .margin-banner.insufficient { background: var(--loss-tint); color: var(--loss-red); }
+
+  /* 7. Modal Overlays for Deposit & Reset */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    z-index: 100; align-items: center; justify-content: center; backdrop-filter: blur(2px);
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    width: 90%; max-width: 440px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    overflow: hidden; animation: popIn 0.15s ease-out;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-hdr {
+    padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--muted); }
+  .modal-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .modal-actions { padding: 14px 18px; border-top: 1px solid var(--line); background: var(--bg-paper); display: flex; justify-content: flex-end; gap: 10px; }
+  
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .chip {
+    padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--bg-paper); color: var(--ink); font-weight: 600; font-size: 12px; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--brand-blue); color: var(--brand-blue); }
+
+  /* Toast Notification */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; padding: 12px 18px; border-radius: 8px;
+    background: #0F172A; color: #FFF; font-size: 13px; font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25); z-index: 200; transform: translateY(100px);
+    opacity: 0; transition: all 0.25s ease;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { background: var(--loss-red); }
+  .toast.success { background: var(--gain-green); }
+
+  /* Basket Cart & Continuous LTP Monitor Styling */
+  .floating-basket-bar {
+    position: fixed; bottom: 24px; right: 28px; z-index: 95;
+    background: linear-gradient(135deg, #4338CA 0%, #3B82F6 100%);
+    color: #FFFFFF; border-radius: 30px; padding: 10px 18px;
+    box-shadow: 0 6px 20px rgba(67, 56, 202, 0.4); cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    user-select: none;
+  }
+  .floating-basket-bar:hover {
+    transform: translateY(-2px); box-shadow: 0 8px 24px rgba(67, 56, 202, 0.5);
+  }
+  .live-pulse-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #DCFCE7; color: #15803D; font-size: 10px; font-weight: 700;
+    padding: 3px 8px; border-radius: 12px; border: 1px solid #BBF7D0;
+  }
+  .live-dot {
+    width: 6px; height: 6px; background: #22C55E; border-radius: 50%;
+    animation: livePulse 1.4s infinite;
+  }
+  @keyframes livePulse {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+    70% { transform: scale(1.1); box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+  }
+  .basket-ltp-val {
+    font-family: var(--font-mono); font-weight: 700; font-size: 13px;
+    padding: 2px 6px; border-radius: 4px; transition: background-color 0.4s ease, color 0.4s ease;
+  }
+  .price-flash-up {
+    background-color: #DCFCE7 !important; color: #15803D !important;
+  }
+  .price-flash-down {
+    background-color: #FEE2E2 !important; color: #B91C1C !important;
+  }
+
+  /* Global Search Trigger in Header */
+  .search-trigger-box {
+    display: flex; align-items: center; gap: 8px; background: var(--bg-paper);
+    border: 1px solid var(--line); padding: 5px 12px; border-radius: 20px;
+    cursor: pointer; width: 280px; transition: all 0.15s ease; user-select: none;
+  }
+  .search-trigger-box:hover {
+    border-color: var(--brand-blue); background: #FFF; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .search-placeholder {
+    font-size: 11px; color: var(--muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .search-kbd {
+    font-family: var(--font-mono); font-size: 10px; background: var(--panel);
+    border: 1px solid var(--line); padding: 1px 6px; border-radius: 4px; color: var(--muted); font-weight: 600;
+  }
+
+  /* Global Search Modal Overlay */
+  .search-modal-overlay {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); z-index: 2000;
+    align-items: flex-start; justify-content: center; padding-top: 60px;
+  }
+  .search-modal-overlay.active { display: flex; }
+  .search-modal-container {
+    width: 640px; max-width: 95vw; background: var(--panel); border-radius: 12px;
+    border: 1px solid var(--line); box-shadow: 0 20px 45px rgba(0,0,0,0.22);
+    overflow: hidden; display: flex; flex-direction: column; animation: searchDrop 0.15s ease-out;
+  }
+  @keyframes searchDrop {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .search-modal-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex;
+    align-items: center; gap: 12px; background: #FFF;
+  }
+  .search-modal-input {
+    flex: 1; border: none; outline: none; font-size: 15px;
+    font-family: var(--font-sans); font-weight: 600; color: var(--ink); background: transparent;
+  }
+  .search-filter-strip {
+    display: flex; align-items: center; gap: 8px; padding: 8px 18px;
+    background: #F8FAFC; border-bottom: 1px solid var(--line); overflow-x: auto;
+  }
+  .filter-pill {
+    font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 12px;
+    border: 1px solid var(--line); background: #FFF; color: var(--muted); cursor: pointer; transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .filter-pill:hover { border-color: var(--brand-blue); color: var(--ink); }
+  .filter-pill.active { background: var(--brand-blue); color: #FFF; border-color: var(--brand-blue); }
+  .search-modal-body {
+    max-height: 420px; overflow-y: auto; padding: 4px 0;
+  }
+  .search-section-title {
+    font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.5px; padding: 10px 18px 4px;
+  }
+  .search-result-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; cursor: pointer; transition: background 0.1s ease;
+    border-bottom: 1px solid #F8FAFC;
+  }
+  .search-result-item:hover, .search-result-item.highlighted {
+    background: #F0F7FF;
+  }
+  .search-item-left { display: flex; align-items: center; gap: 10px; }
+  .search-item-key { font-weight: 700; font-size: 13px; color: var(--ink); font-family: var(--font-mono); }
+  .search-item-name { font-size: 11px; color: var(--muted); }
+  .search-item-right { display: flex; align-items: center; gap: 10px; }
+  .badge-inst-index { background: #F3E8FF; color: #7E22CE; font-weight: 700; font-size: 10px; padding: 2px 6px; border-radius: 4px; }
+  .badge-inst-stock { background: #E0F2FE; color: #0369A1; font-weight: 700; font-size: 10px; padding: 2px 6px; border-radius: 4px; }
+  .fav-star-btn { background: none; border: none; cursor: pointer; font-size: 14px; padding: 4px; color: #CBD5E1; transition: transform 0.1s; }
+  .fav-star-btn.active { color: #EAB308; }
+  .fav-star-btn:hover { transform: scale(1.2); }
+
+  /* Mobile responsiveness (390px / small screens) */
+  @media (max-width: 768px) {
+    .app-container { flex-direction: column; }
+    .sidebar-nav { width: 100%; border-right: none; border-bottom: 1px solid var(--line); padding: 8px 0; }
+    .nav-group { flex-direction: row; overflow-x: auto; padding: 0 10px; }
+    .nav-label { display: none; }
+    .nav-link { white-space: nowrap; font-size: 12px; padding: 6px 10px; }
+    .ticker-strip { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .ticker-items { gap: 14px; }
+    .ticker-controls { display: none; }
+    header { height: auto; padding: 10px 14px; flex-wrap: wrap; gap: 8px; }
+    .header-left { width: 100%; justify-content: space-between; }
+    .header-funds-summary { font-size: 11px; flex-wrap: wrap; gap: 8px; margin-left: 0; width: 100%; justify-content: space-between; border-top: 1px dashed var(--line); padding-top: 6px; }
+    .header-right { width: 100%; justify-content: space-between; margin-left: 0; flex-wrap: wrap; gap: 6px; }
+    main { padding: 10px; gap: 12px; }
+    main.drawer-open { margin-right: 0; }
+    .index-tabs { width: 100%; }
+    .index-tab { flex: 1; text-align: center; padding: 6px 4px; font-size: 11px; }
+    .panel-header { flex-direction: column; align-items: stretch; gap: 10px; }
+    .table-scroll { -webkit-overflow-scrolling: touch; }
+    .order-drawer {
+      width: 100%; top: auto; height: 85vh; border-radius: 16px 16px 0 0;
+      right: 0; bottom: -85vh; border-left: none; border-top: 2px solid var(--line);
+      transition: bottom 0.25s ease-out;
+    }
+    .order-drawer.open { bottom: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 1. Top Ticker Strip (32px) -->
+<div class="ticker-strip">
+  <div class="ticker-items">
+    <div class="ticker-item clickable" onclick="selectIndex('BANKNIFTY')" title="Click to view BANKNIFTY Option Chain & Chart">
+      <span class="ticker-name">BANKNIFTY</span> <span class="ticker-val" id="tickerBnVal">–</span> <span class="ticker-change up" id="tickerBnChg">–</span>
+    </div>
+    <div class="ticker-item clickable" onclick="selectIndex('NIFTY')" title="Click to view NIFTY 50 Option Chain & Chart">
+      <span class="ticker-name">NIFTY 50</span> <span class="ticker-val" id="tickerNiftyVal">–</span> <span class="ticker-change up" id="tickerNiftyChg">–</span>
+    </div>
+    <div class="ticker-item clickable" onclick="selectIndex('SENSEX')" title="Click to view SENSEX Option Chain & Chart">
+      <span class="ticker-name">SENSEX</span> <span class="ticker-val" id="tickerSensexVal">–</span> <span class="ticker-change up" id="tickerSensexChg">–</span>
+    </div>
+    <div class="ticker-item clickable" onclick="selectIndex('RELIANCE')" title="Click to view RELIANCE Option Chain & Chart"><span class="ticker-name">RELIANCE</span> <span class="ticker-val" id="tickerRelVal">–</span> <span class="ticker-change up" id="tickerRelChg">● Option Chain</span></div>
+    <div class="ticker-item clickable" onclick="selectIndex('HDFCBANK')" title="Click to view HDFCBANK Option Chain & Chart"><span class="ticker-name">HDFCBANK</span> <span class="ticker-val" id="tickerHdfcVal">–</span> <span class="ticker-change up" id="tickerHdfcChg">● Option Chain</span></div>
+    <div class="ticker-item clickable" onclick="selectIndex('ICICIBANK')" title="Click to view ICICIBANK Option Chain & Chart"><span class="ticker-name">ICICIBANK</span> <span class="ticker-val" id="tickerIcicival">–</span> <span class="ticker-change up" id="tickerIciciChg">● Option Chain</span></div>
+    <div class="ticker-item clickable" onclick="selectIndex('SBIN')" title="Click to view SBIN Option Chain & Chart"><span class="ticker-name">SBIN</span> <span class="ticker-val" id="tickerSbinVal">–</span> <span class="ticker-change up" id="tickerSbinChg">● Option Chain</span></div>
+  </div>
+  <div class="ticker-controls">
+    <span>⏸ Ticker</span> · <span>Angel One Live</span>
+  </div>
+</div>
+
+<!-- 2. Application Header (48px) -->
+<header id="mainHeader">
+  <div class="header-left">
+    <div class="brand-logo"><div class="brand-icon">BN</div> BankNifty Algo Trader</div>
+    <div class="market-status-chip">
+      <span class="feed-dot"></span>
+      <span id="marketStatusText">Market Open · Live Feed</span>
+    </div>
+    <!-- Global Underlying Search Box -->
+    <div class="search-trigger-box" onclick="openSearchModal()" title="Search any stock or index (Press /)">
+      <span style="font-size:12px; color:var(--muted);">🔍</span>
+      <span class="search-placeholder">Search any F&amp;O underlying (e.g. KOTAK, RELIANCE)...</span>
+      <span class="search-kbd">/</span>
+    </div>
+  </div>
+
+  <div class="header-funds-summary">
+    <div><span class="funds-label">Avail. Cash:</span><span class="gain" id="hdrAvailableFunds">₹10,00,000.00</span></div>
+    <div><span class="funds-label">Used Margin:</span><span class="num" id="hdrUsedMargin">₹0.00</span></div>
+    <div><span class="funds-label">Day P&amp;L:</span><span class="num" id="hdrDailyPnl">₹0.00</span></div>
+  </div>
+
+  <div class="header-right">
+    <button class="btn btn-outline btn-sm" id="btnHeaderBasket" onclick="toggleBasketModal()" style="display:inline-flex; align-items:center; gap:6px; font-weight:700; color:#4338CA; border-color:#818CF8; background:#EEF2FF;" title="Open Basket Cart">
+      <span>🧺 Cart</span>
+      <span id="headerBasketBadge" style="background:#4F46E5; color:#FFF; padding:1px 6px; border-radius:10px; font-size:10px; font-weight:800;">0</span>
+    </button>
+    <button class="btn btn-primary btn-sm" onclick="openAddFundsModal()">+ Add Funds</button>
+    <button class="btn btn-outline btn-sm" onclick="openResetModal()">🗑 Reset</button>
+    <span class="badge-mode badge-paper" id="modeBadge">● PAPER MODE</span>
+
+    <!-- Auth user nav -->
+    <div id="authContainer" style="display:inline-flex; align-items:center; gap:6px;">
+      <a href="/login" class="btn btn-outline btn-sm" id="btnSignInNav" style="text-decoration:none;">Sign In</a>
+      <a href="/signup" class="btn btn-primary btn-sm" id="btnSignUpNav" style="text-decoration:none;">Create Account</a>
+      <div id="userProfileChip" style="display:none; align-items:center; gap:8px; font-size:12px; font-weight:600; background:var(--bg-paper); border:1px solid var(--line); padding:3px 8px; border-radius:6px;">
+        <span style="color:var(--brand-blue); display:flex; align-items:center; gap:4px;">👤 <span id="userNameNav">Trader</span></span>
+        <button class="btn btn-outline btn-sm" style="padding:2px 6px; font-size:10px;" onclick="handleLogout()">Logout</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- 3. Main Workspace & Drawer Container -->
+<div class="app-container">
+
+  <!-- Left Sidebar Navigation -->
+  <aside class="sidebar-nav">
+    <div class="nav-group">
+      <span class="nav-label">Terminal</span>
+      <a href="/" class="nav-link active">
+        <span class="nav-icon">📊</span> Option Chain
+      </a>
+      <a href="/strategy" class="nav-link">
+        <span class="nav-icon">⚡</span> Strangle Strategy
+        <span class="nav-badge nav-badge-green">NEW</span>
+      </a>
+      <a href="/calendar" class="nav-link">
+        <span class="nav-icon">📅</span> P&amp;L Calendar
+        <span class="nav-badge nav-badge-green">JOURNAL</span>
+      </a>
+      <a href="#positionsCard" class="nav-link">
+        <span class="nav-icon">📈</span> Positions &amp; P&amp;L
+      </a>
+      <a href="javascript:void(0)" onclick="toggleBasketModal()" class="nav-link">
+        <span class="nav-icon">🧺</span> Basket Orders
+        <span id="sidebarBasketBadge" class="nav-badge" style="background:#4F46E5; color:#FFF; display:none;">0</span>
+      </a>
+      <span class="nav-label">Controls</span>
+      <a href="javascript:void(0)" onclick="openAddFundsModal()" class="nav-link">
+        <span class="nav-icon">💰</span> Manage Funds
+      </a>
+      <a href="javascript:void(0)" onclick="openResetModal()" class="nav-link">
+        <span class="nav-icon">🗑</span> Reset Portfolio
+      </a>
+    </div>
+
+    <div style="padding: 12px 16px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted);">
+      <div>BankNifty Algo v1.0</div>
+      <div style="font-weight: 600; color: var(--brand-blue);">PAPER Mode Active</div>
+    </div>
+  </aside>
+
+  <main id="mainWorkspace">
+
+    <!-- Top Metrics & Chart Banner (Realised & Unrealised Day P&L) -->
+    <div class="panel-card" style="padding: 16px 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+        <div>
+          <span style="font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px;">Realised &amp; Unrealised Day P&amp;L</span>
+          <div style="font-size:28px; font-weight:700; font-family:var(--font-mono); color:var(--ink); line-height:1.2; display:flex; align-items:baseline; gap:8px;" id="heroPnlWrap">
+            <span id="heroDailyPnl">₹0.00</span>
+            <span style="font-size:14px; color:var(--muted); font-weight:500;" id="heroPnlPct">(0.00% on capital)</span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-top:3px; font-family:var(--font-mono);" id="heroPnlBreakdown">
+            Realised: <span id="heroRealisedPnl" style="font-weight:600; color:var(--ink);">₹0.00</span> · 
+            Unrealised: <span id="heroUnrealisedPnl" style="font-weight:600; color:var(--ink);">₹0.00</span> · 
+            Brokerage: <span id="heroBrokerage" style="font-weight:600; color:var(--muted);">₹0.00</span>
+          </div>
+        </div>
+
+        <!-- Sparkline Chart & Square Off All Button -->
+        <div style="display:flex; align-items:center; gap:16px;">
+          <svg width="220" height="48" viewBox="0 0 220 48" class="chart-grid-bg" style="border:1px solid var(--line); border-radius:var(--radius-sm); background:#FAFBFD;">
+            <path id="heroPnlChart" d="M 0,40 L 40,36 L 80,38 L 120,24 L 160,18 L 200,10 L 220,8" fill="none" stroke="#0B7A4B" stroke-width="2"/>
+          </svg>
+          <button class="btn btn-danger-outline" style="padding:8px 16px; font-weight:600;" onclick="squareOffAllPositions()" id="btnSquareOffAll">
+            Square Off All Positions
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Option Chain Card -->
+    <div class="panel-card">
+      <div class="panel-header">
+        <div style="display:flex; align-items:baseline; gap:16px;">
+          <div>
+            <span style="font-size:10px; font-weight:600; color:var(--muted); text-transform:uppercase;" id="spotIndexLabel">BANKNIFTY Spot</span>
+            <div style="font-size:26px; font-weight:700; font-family:var(--font-mono); line-height:1.1; color:var(--ink);" id="spot">&ndash;</div>
+          </div>
+          <div style="font-size:13px; font-weight:600; font-family:var(--font-mono);" class="gain" id="spotChgText">
+            ▲ +0.00 (+0.00%)
+          </div>
+          <!-- Sparkline representation -->
+          <svg width="120" height="28" viewBox="0 0 120 28" style="background:#FAFBFD; border:1px solid var(--line); border-radius:4px;">
+            <path d="M 0,22 L 20,20 L 40,24 L 60,16 L 80,10 L 100,12 L 120,4" fill="none" stroke="#0B7A4B" stroke-width="1.8"/>
+          </svg>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <!-- Index & Stock Switcher Tabs -->
+          <div class="index-tabs" id="underlyingTabsList" style="display:inline-flex; align-items:center; gap:3px; flex-wrap:wrap;">
+            <button type="button" class="index-tab active" id="tabBANKNIFTY" onclick="selectIndex('BANKNIFTY')">BANKNIFTY</button>
+            <button type="button" class="index-tab" id="tabNIFTY" onclick="selectIndex('NIFTY')">NIFTY 50</button>
+            <button type="button" class="index-tab" id="tabSENSEX" onclick="selectIndex('SENSEX')">SENSEX</button>
+            <button type="button" class="index-tab" id="tabRELIANCE" onclick="selectIndex('RELIANCE')">RELIANCE</button>
+            <button type="button" class="index-tab" id="tabHDFCBANK" onclick="selectIndex('HDFCBANK')">HDFCBANK</button>
+            <button type="button" class="index-tab" id="tabICICIBANK" onclick="selectIndex('ICICIBANK')">ICICIBANK</button>
+            <button type="button" class="index-tab" id="tabTCS" onclick="selectIndex('TCS')">TCS</button>
+            <button type="button" class="index-tab" id="tabINFY" onclick="selectIndex('INFY')">INFY</button>
+            <span id="customStockTabWrap"></span>
+            <button type="button" class="index-tab" onclick="openSearchModal()" style="color:var(--brand-blue); border-style:dashed; font-weight:700;" title="Search all 200+ F&O stocks">+ More Stocks</button>
+          </div>
+
+          <div class="form-group" style="flex-direction:row; align-items:center; gap:6px;">
+            <label class="form-label" style="margin:0;">Expiry</label>
+            <select class="form-select" id="expiry" style="font-weight:600; min-width:130px;"></select>
+          </div>
+          <div class="form-group" style="flex-direction:row; align-items:center; gap:6px;">
+            <label class="form-label" style="margin:0;">Strikes</label>
+            <select class="form-select">
+              <option selected>± 10 strikes (21)</option>
+              <option>± 12 strikes (25)</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-outline" id="btnToggleChart" onclick="toggleStockChart()" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; font-size:12px; font-weight:600; cursor:pointer;" title="View Live Candlestick & Technical Chart for this stock/index">
+            <span id="chartToggleIcon">📈</span> <span id="chartToggleText">View Chart</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="btnLaunchStrangle" onclick="openLaunchStrangleModal()" style="display:inline-flex; align-items:center; gap:6px; padding:6px 14px; font-size:12px; font-weight:700; background:#2563EB; color:#FFF; border-radius:4px; border:none; cursor:pointer;" title="Apply Strangle Strategy on this underlying">
+            <span>⚡</span> Launch Strangle on <span id="strangleBtnUnderlyingLabel" style="text-decoration:underline;">BANKNIFTY</span>
+          </button>
+          <span style="font-size:11px; color:var(--muted); font-family:var(--font-mono);" id="statusText">Connecting&hellip;</span>
+        </div>
+      </div>
+
+      <!-- Live Candlestick & Technical Chart View (TradingView Integration) -->
+      <div id="chartSectionContainer" style="display:none; padding:12px 16px; background:#FFF; border-bottom:1px solid var(--line);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-weight:700; font-size:14px; color:var(--ink);" id="chartSymbolTitle">NSE:BANKNIFTY</span>
+            <span style="font-size:11px; background:#EFF6FF; color:#1D4ED8; font-weight:600; padding:2px 8px; border-radius:4px;">TradingView Live Candlestick Chart</span>
+            <div style="display:inline-flex; gap:4px;" id="chartIntervalBtns">
+              <button class="chip" onclick="setChartInterval('1', this)">1m</button>
+              <button class="chip active" onclick="setChartInterval('5', this)">5m</button>
+              <button class="chip" onclick="setChartInterval('15', this)">15m</button>
+              <button class="chip" onclick="setChartInterval('60', this)">1h</button>
+              <button class="chip" onclick="setChartInterval('D', this)">1D</button>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="toggleStockChart()" style="padding:3px 10px; font-size:11px;">✕ Hide Chart</button>
+          </div>
+        </div>
+        <div style="height:400px; width:100%; border-radius:6px; overflow:hidden; border:1px solid var(--line); background:#FAFBFD;">
+          <iframe id="tvChartIframe" style="width:100%; height:100%; border:none;" src="about:blank"></iframe>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="chain-table">
+          <thead>
+            <tr>
+              <th colspan="6" style="text-align:center; background:#EFF6FF; color:#1D4ED8; border-right:1px solid var(--line);">CALLS (CE)</th>
+              <th class="center" style="background:#F1F5F9; font-weight:700;">STRIKE</th>
+              <th colspan="6" style="text-align:center; background:#FFF1D6; color:#A15C00; border-left:1px solid var(--line);">PUTS (PE)</th>
+            </tr>
+            <tr>
+              <th style="width:75px;">OI</th>
+              <th style="width:65px;">OI Chg</th>
+              <th style="width:65px;">Volume</th>
+              <th style="width:60px;">Bid</th>
+              <th style="width:60px;">Ask</th>
+              <th style="width:85px; border-right:1px solid var(--line);">Call LTP (₹)</th>
+              <th class="center" style="width:90px;">Strike Price</th>
+              <th style="width:85px; border-left:1px solid var(--line); text-align:left;">Put LTP (₹)</th>
+              <th style="width:60px; text-align:left;">Bid</th>
+              <th style="width:60px; text-align:left;">Ask</th>
+              <th style="width:65px; text-align:left;">Volume</th>
+              <th style="width:65px; text-align:left;">OI Chg</th>
+              <th style="width:75px; text-align:left;">OI</th>
+            </tr>
+          </thead>
+          <tbody id="chainBody">
+            <tr><td colspan="13" class="empty" style="padding:40px; text-align:center; color:var(--muted);">Waiting for live market prices&hellip;</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Chain Footer Summary -->
+      <div style="background:#F8FAFC; border-top:1px solid var(--line); padding:9px 16px; display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:600; font-family:var(--font-mono);">
+        <div>Total CE OI: <span style="color:#1D4ED8;" id="totCeOi">–</span></div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div style="background:var(--gain-tint); color:var(--gain-green); padding:2px 10px; border-radius:4px;" id="pcrChip">
+            PCR: –
+          </div>
+          <span style="font-size:11px; color:var(--muted); font-weight:400;">(PCR covers only visible strikes shown)</span>
+        </div>
+        <div>Total PE OI: <span style="color:#A15C00;" id="totPeOi">–</span></div>
+      </div>
+    </div>
+
+    <!-- Positions & Orders Dual Dashboard -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      
+      <!-- 1. Positions Panel -->
+      <div class="panel-card" id="positionsCard">
+        <div class="panel-header">
+          <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+            <span class="panel-title" id="positionsTitle">Positions (0 Open)</span>
+            <div class="filter-group">
+              <button type="button" class="filter-pill active" id="posFilterOpen" onclick="setPosFilter('OPEN')">
+                Open (<span id="openPosCount">0</span>)
+              </button>
+              <button type="button" class="filter-pill" id="posFilterClosed" onclick="setPosFilter('CLOSED')">
+                Closed (<span id="closedPosCount">0</span>)
+              </button>
+              <button type="button" class="filter-pill" id="posFilterAll" onclick="setPosFilter('ALL')">
+                All (<span id="allPosCount">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button class="btn btn-outline btn-sm" onclick="exportPositionsCsv()">Export CSV</button>
+            <button class="btn btn-outline btn-sm" onclick="refreshPortfolio()">Refresh</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="chain-table">
+            <thead>
+              <tr>
+                <th style="text-align:left;">Instrument</th>
+                <th style="text-align:center;">Product</th>
+                <th style="text-align:center;">Side</th>
+                <th style="text-align:right;">Qty</th>
+                <th style="text-align:right;">Avg. Price</th>
+                <th style="text-align:right;">LTP</th>
+                <th style="text-align:right;">Margin Used</th>
+                <th style="text-align:right;">Unrealised P&amp;L</th>
+                <th style="text-align:right;">Realised P&amp;L</th>
+                <th style="text-align:center;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="positionsBody">
+              <tr>
+                <td colspan="10" style="text-align:center; padding:36px; color:var(--muted);">No open or closed positions. Place a paper or live trade to view live positions and P&amp;L.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2. Order Book Panel -->
+      <div class="panel-card" id="ordersCard">
+        <div class="panel-header">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span class="panel-title">Order Book</span>
+            <div class="filter-group">
+              <button class="filter-pill active" id="ordFilterAll" onclick="setOrdFilter('ALL')">
+                All Orders (<span id="ordCountAll">0</span>)
+              </button>
+              <button class="filter-pill" id="ordFilterComplete" onclick="setOrdFilter('COMPLETE')">
+                Complete (<span id="ordCountComplete">0</span>)
+              </button>
+              <button class="filter-pill" id="ordFilterRejected" onclick="setOrdFilter('REJECTED')">
+                Rejected (<span id="ordCountRejected">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="fetchOrders()">Refresh Orders</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="chain-table">
+            <thead>
+              <tr>
+                <th style="text-align:left;">Time</th>
+                <th style="text-align:left;">Order ID</th>
+                <th style="text-align:left;">Instrument</th>
+                <th style="text-align:center;">Side</th>
+                <th style="text-align:right;">Qty</th>
+                <th>Type</th>
+                <th>Price</th>
+                <th>Avg Fill</th>
+                <th>Slippage</th>
+                <th>Brokerage</th>
+                <th style="text-align:center;">Status</th>
+                <th style="text-align:center;">Mode</th>
+                <th style="text-align:center;">Source</th>
+              </tr>
+            </thead>
+            <tbody id="ordersBody">
+              <tr><td colspan="13" class="empty" style="text-align:center; padding:28px; color:var(--muted);">No orders placed yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- 4. Right-Side Order Drawer (Keeps chain visible!) -->
+  <aside class="order-drawer" id="orderDrawer">
+    <div class="drawer-hdr">
+      <div>
+        <div style="font-size:15px; font-weight:700; color:var(--ink);" id="ticketSymbol">BANKNIFTY Contract</div>
+        <div style="font-size:11px; color:var(--muted); font-family:var(--font-mono); margin-top:2px;" id="ticketSubtitle">
+          NFO OPTIDX · Lot size: 30 shares
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="closeOrderTicket()">✕ Close</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Buy / Sell Segmented Toggle -->
+      <div class="segmented">
+        <button type="button" class="segmented-btn active-buy" id="btnBuy" onclick="setSide('BUY')">BUY (Long)</button>
+        <button type="button" class="segmented-btn" id="btnSell" onclick="setSide('SELL')">SELL (Short)</button>
+      </div>
+
+      <!-- Quantity / Lots -->
+      <div class="form-group">
+        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+          <label class="form-label">Order Quantity</label>
+          <span style="font-size:11px; color:var(--muted); font-family:var(--font-mono);" id="ticketLotHint">1 lot = 30 shares</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" class="btn btn-outline" style="width:34px; height:34px; padding:0; font-size:16px;" onclick="stepLots(-1)">−</button>
+          <input type="number" id="ticketLots" class="form-input num" value="1" min="1" step="1" style="width:80px; text-align:center; font-weight:700;" oninput="updateQtyDisplay()">
+          <button type="button" class="btn btn-outline" style="width:34px; height:34px; padding:0; font-size:16px;" onclick="stepLots(1)">+</button>
+          <span style="font-family:var(--font-mono); font-size:13px; font-weight:600; color:var(--ink); margin-left:6px;" id="ticketQtyNote">= 30 Qty</span>
+        </div>
+      </div>
+
+      <!-- Order Type -->
+      <div class="form-group">
+        <label class="form-label">Order Type</label>
+        <div class="segmented">
+          <button type="button" class="segmented-btn active-opt" id="btnTypeMarket" onclick="setOrderType('MARKET')">Market</button>
+          <button type="button" class="segmented-btn" id="btnTypeLimit" onclick="setOrderType('LIMIT')">Limit</button>
+        </div>
+      </div>
+
+      <div class="form-group" id="priceRow" style="display:none;">
+        <label class="form-label">Limit Price (₹)</label>
+        <input type="number" id="ticketPrice" class="form-input num" step="0.05" placeholder="0.00" oninput="calculateMarginEstimate()">
+      </div>
+
+      <!-- Product -->
+      <div class="form-group">
+        <label class="form-label">Product</label>
+        <div class="segmented">
+          <button type="button" class="segmented-btn active-opt" id="btnProdIntra" onclick="setProduct('INTRADAY')">Intraday (MIS)</button>
+          <button type="button" class="segmented-btn" id="btnProdCarry" onclick="setProduct('CARRYFORWARD')">Carry Forward (NRML)</button>
+        </div>
+      </div>
+
+      <!-- Margin Breakdown Box -->
+      <div class="margin-box">
+        <div class="margin-line">
+          <span style="color:var(--muted);">Current LTP</span>
+          <span class="margin-val" id="ticketLtp">&ndash;</span>
+        </div>
+        <div class="margin-line">
+          <span style="color:var(--muted);">Est. Order Value</span>
+          <span class="margin-val" id="ticketOrderVal">₹0.00</span>
+        </div>
+        <div class="margin-line">
+          <span style="color:var(--muted);">Brokerage &amp; Slippage</span>
+          <span class="margin-val">₹20.00 + ~0.05%</span>
+        </div>
+        <div class="margin-line" style="border-top:1px dashed var(--line); padding-top:6px;">
+          <span style="font-weight:700;">Required Capital</span>
+          <span class="margin-val" id="ticketReqMargin" style="color:var(--brand-blue); font-size:13px;">₹0.00</span>
+        </div>
+        <div class="margin-line">
+          <span style="color:var(--muted);">Available Cash</span>
+          <span class="margin-val" id="ticketAvailMargin">₹0.00</span>
+        </div>
+        <div class="margin-line">
+          <span style="color:var(--muted);">Cash After Order</span>
+          <span class="margin-val" id="ticketAfterMargin">₹0.00</span>
+        </div>
+
+        <div id="marginStatusBanner" class="margin-banner ok">
+          Checking available funds...
+        </div>
+      </div>
+
+      <div style="background:var(--warning-tint); border:1px solid #FCD34D; border-radius:var(--radius-sm); padding:8px 10px; font-size:11px; color:var(--warning-amber);">
+        <strong>Paper execution:</strong> Zero actual money moves. Real broker orders are disabled.
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button class="btn btn-primary" id="btnSubmitOrder" style="width:100%; padding:10px; font-size:13px;" onclick="submitOrder()">
+        Place Paper Order (BUY 30 Qty)
+      </button>
+      <button type="button" class="btn btn-outline" id="btnAddToBasketFromDrawer" style="width:100%; margin-top:8px; padding:9px; font-weight:700; color:#4338CA; border-color:#818CF8; background:#EEF2FF;" onclick="addCurrentTicketToBasket()">
+        + Add to Basket Cart 🧺
+      </button>
+    </div>
+  </aside>
+</div>
+
+<!-- Add Funds Modal -->
+<div class="modal-backdrop" id="addFundsModal" onclick="onBackdropClick(event)">
+  <div class="modal-card">
+    <div class="modal-hdr">
+      <h3 style="font-size:15px; font-weight:700;">Deposit Paper Capital</h3>
+      <button class="modal-close" onclick="closeAddFundsModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="margin-box">
+        <div class="margin-line">
+          <span>Current Capital:</span>
+          <span class="margin-val" id="modalCurrentCapital">₹10,00,000.00</span>
+        </div>
+        <div class="margin-line">
+          <span>Available Cash:</span>
+          <span class="margin-val gain" id="modalCurrentAvail">₹0.00</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Amount to Add (₹)</label>
+        <input type="number" id="addFundsInput" class="form-input num" placeholder="e.g. 100000" min="1000" step="5000">
+      </div>
+
+      <div>
+        <label class="form-label">Quick Add</label>
+        <div class="chip-group">
+          <button class="chip" type="button" onclick="setAddAmount(25000)">+ ₹25,000</button>
+          <button class="chip" type="button" onclick="setAddAmount(50000)">+ ₹50,000</button>
+          <button class="chip" type="button" onclick="setAddAmount(100000)">+ ₹1,00,000</button>
+          <button class="chip" type="button" onclick="setAddAmount(500000)">+ ₹5,00,000</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeAddFundsModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmAddFunds()">Deposit Funds</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reset Modal -->
+<div class="modal-backdrop" id="resetModal" onclick="onBackdropClick(event)">
+  <div class="modal-card">
+    <div class="modal-hdr">
+      <h3 style="font-size:15px; font-weight:700; color:var(--loss-red);">Reset Paper Trading</h3>
+      <button class="modal-close" onclick="closeResetModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin:0; font-size:12px; color:var(--muted); line-height:1.6;">
+        This will permanently clear <strong>all orders</strong>, <strong>trades</strong>, and <strong>positions</strong>, and reset your paper portfolio to a clean state.
+      </p>
+
+      <div class="form-group">
+        <label class="form-label">Reset Starting Capital (₹)</label>
+        <input type="number" id="resetCapitalInput" class="form-input num" value="0" min="0" step="10000">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeResetModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmResetPortfolio()">Yes, Delete &amp; Reset Everything</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Position Product Modal -->
+<div class="modal-backdrop" id="editPositionModal" onclick="onEditPosBackdropClick(event)">
+  <div class="modal-card" style="max-width:460px;">
+    <div class="modal-hdr">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:18px;">✏️</span>
+        <h3 style="font-size:15px; font-weight:700;">Edit Position Product</h3>
+      </div>
+      <button class="modal-close" onclick="closeEditPosModal()">&times;</button>
+    </div>
+    <div class="modal-body" style="padding:16px 20px; display:flex; flex-direction:column; gap:14px;">
+      <!-- Position Details Header -->
+      <div style="background:#F8FAFC; border:1px solid var(--line); border-radius:8px; padding:12px 14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:700; font-size:14px;" id="editPosSymbol">NIFTY23NOV2625700PE</span>
+          <span id="editPosSideBadge" class="badge-side badge-buy">BUY</span>
+        </div>
+        <div style="display:flex; gap:16px; margin-top:8px; font-size:12px; color:var(--muted);">
+          <span>Quantity: <strong style="color:var(--ink);" id="editPosQty">65</strong></span>
+          <span>Current Product: <strong style="color:var(--brand-blue);" id="editPosCurProduct">INTRADAY</strong></span>
+        </div>
+      </div>
+
+      <!-- Product Selection -->
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" style="font-weight:600; margin-bottom:6px;">Convert Product To:</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <label id="optIntradayLabel" style="border:1.5px solid var(--brand-blue); background:#EFF6FF; border-radius:8px; padding:12px 10px; cursor:pointer; display:flex; flex-direction:column; gap:4px; transition:all 0.15s;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <input type="radio" name="editPosProductRadio" value="INTRADAY" id="radioIntraday" onchange="onEditProductRadioChange('INTRADAY')" style="accent-color:var(--brand-blue);">
+              <strong style="font-size:13px; color:var(--ink);">INTRADAY (MIS)</strong>
+            </div>
+            <span style="font-size:11px; color:var(--muted); line-height:1.3; margin-top:2px;">Auto square-off before 3:15 PM today</span>
+          </label>
+
+          <label id="optCarryLabel" style="border:1.5px solid var(--line); background:#FFF; border-radius:8px; padding:12px 10px; cursor:pointer; display:flex; flex-direction:column; gap:4px; transition:all 0.15s;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <input type="radio" name="editPosProductRadio" value="TILL EXPIRY" id="radioCarry" onchange="onEditProductRadioChange('TILL EXPIRY')" style="accent-color:var(--brand-blue);">
+              <strong style="font-size:13px; color:var(--ink);">TILL EXPIRY (NRML)</strong>
+            </div>
+            <span style="font-size:11px; color:var(--muted); line-height:1.3; margin-top:2px;">Hold overnight till contract expiry date</span>
+          </label>
+        </div>
+      </div>
+
+      <div style="background:#FFFBEB; border:1px solid #FDE68A; border-radius:6px; padding:10px 12px; font-size:11px; color:#92400E; line-height:1.4;" id="editPosNotice">
+        💡 <strong>Intraday:</strong> Position is intended for day trading. Convert to <strong>Till Expiry</strong> if you wish to carry it overnight.
+      </div>
+
+      <input type="hidden" id="editPosId" value="">
+    </div>
+    <div class="modal-actions" style="padding:12px 20px; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn btn-outline" onclick="closeEditPosModal()">Cancel</button>
+      <button class="btn btn-primary" id="btnSavePosProduct" onclick="savePositionProduct()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Option Contract Details & Technical Chart Modal -->
+<div class="modal-backdrop" id="contractChartModal" onclick="onBackdropClick(event)">
+  <div class="modal-card" style="max-width: 720px; width: 95%;">
+    <div class="modal-hdr" style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <h3 style="font-size:15px; font-weight:700; color:var(--ink); margin:0;" id="modalContractTitle">Option Contract Chart</h3>
+        <span style="font-size:11px; color:var(--muted); font-family:var(--font-mono);" id="modalContractSub">Details &amp; Live Price Action</span>
+      </div>
+      <button class="modal-close" onclick="closeContractChartModal()">&times;</button>
+    </div>
+    <div class="modal-body" style="padding:16px 20px;">
+      <!-- Stats Summary Strip -->
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap:10px; margin-bottom:14px; background:#FAFBFD; border:1px solid var(--line); border-radius:6px; padding:10px 14px; font-family:var(--font-mono);">
+        <div><div style="font-size:10px; color:var(--muted);">LTP</div><div style="font-size:15px; font-weight:700;" id="modalContractLtp">₹0.00</div></div>
+        <div><div style="font-size:10px; color:var(--muted);">BID / ASK</div><div style="font-size:12px; font-weight:600;" id="modalContractBidAsk">– / –</div></div>
+        <div><div style="font-size:10px; color:var(--muted);">OPEN INTEREST</div><div style="font-size:12px; font-weight:600;" id="modalContractOi">–</div></div>
+        <div><div style="font-size:10px; color:var(--muted);">VOLUME</div><div style="font-size:12px; font-weight:600;" id="modalContractVol">–</div></div>
+        <div><div style="font-size:10px; color:var(--muted);">LOT SIZE</div><div style="font-size:12px; font-weight:600;" id="modalContractLot">–</div></div>
+      </div>
+
+      <!-- Live Underlying Chart for Context -->
+      <div style="font-size:12px; font-weight:700; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
+        <span>Underlying Live Technical Candlestick Chart</span>
+        <span style="font-size:11px; color:var(--brand-blue); font-family:var(--font-mono);" id="modalUnderlyingSpotStatus"></span>
+      </div>
+      <div style="height:320px; width:100%; border-radius:6px; overflow:hidden; border:1px solid var(--line); background:#FAFBFD;">
+        <iframe id="modalTvChartIframe" style="width:100%; height:100%; border:none;" src="about:blank"></iframe>
+      </div>
+    </div>
+    <div class="modal-actions" style="padding:12px 20px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center;">
+      <div id="modalContractMoneyness" style="font-size:11px; font-weight:700;"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-outline" onclick="closeContractChartModal()">Close</button>
+        <button class="btn btn-primary" id="modalContractBuyBtn" style="background:#0B7A4B;">Buy Option</button>
+        <button class="btn btn-danger-outline" id="modalContractSellBtn">Sell Option</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Global Underlying Search Modal (Phase 1) -->
+<div class="search-modal-overlay" id="searchModalOverlay" onclick="onSearchOverlayClick(event)">
+  <div class="search-modal-container">
+    <div class="search-modal-header">
+      <span style="font-size:16px; color:var(--muted);">🔍</span>
+      <input type="text" class="search-modal-input" id="globalSearchInput" placeholder="Search any F&amp;O underlying (e.g. KOTAK, RELIANCE, INFY)..." autocomplete="off">
+      <span class="search-kbd" style="font-size:11px;">ESC to close</span>
+    </div>
+
+    <!-- Filter Pills Strip -->
+    <div class="search-filter-strip">
+      <span class="filter-pill active" onclick="setSearchFilter('ALL', this)" id="filterAll">All Underlyings</span>
+      <span class="filter-pill" onclick="setSearchFilter('FAV', this)" id="filterFav">⭐ Favourites</span>
+      <span class="filter-pill" onclick="setSearchFilter('INDEX', this)" id="filterIndex">Indices</span>
+      <span class="filter-pill" onclick="setSearchFilter('STOCK', this)" id="filterStock">F&amp;O Stocks</span>
+      <div id="quickFavsRow" style="display:flex; align-items:center; gap:6px; margin-left:auto;"></div>
+    </div>
+
+    <!-- Results Body -->
+    <div class="search-modal-body" id="searchResultsContainer">
+      <!-- Populated dynamically: Recents / Favourites / Search Matches -->
+    </div>
+  </div>
+</div>
+
+<!-- Launch Strangle Modal (1-Click Strategy Execution for ANY Underlying) -->
+<div class="search-modal-overlay" id="launchStrangleOverlay" onclick="onStrangleOverlayClick(event)">
+  <div class="search-modal-container" style="max-width:560px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); padding:16px 20px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:20px;">⚡</span>
+        <div>
+          <div style="font-size:16px; font-weight:700; color:var(--ink);">
+            Launch Strangle on <span id="modalStrangleUnderlying" style="color:var(--brand-blue);">BANKNIFTY</span>
+          </div>
+          <div style="font-size:11px; color:var(--muted); margin-top:2px;" id="modalStrangleSubtitle">
+            Algorithmic 2-Leg PAPER Entry (Next Listed Strike Above &amp; Below Spot)
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-outline" onclick="closeLaunchStrangleModal()" style="padding:4px 8px; font-size:13px;">✕</button>
+    </div>
+
+    <div style="padding:16px 20px; display:flex; flex-direction:column; gap:16px; max-height:75vh; overflow-y:auto;">
+      <!-- Spot & Selected Contract Summary Banner -->
+      <div style="background:#F8FAFC; border:1px solid var(--line); border-radius:8px; padding:12px 16px; display:grid; grid-template-columns:repeat(4, 1fr); gap:10px;">
+        <div>
+          <div style="font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase;">Live Spot</div>
+          <div style="font-size:14px; font-weight:700; font-family:var(--font-mono); color:var(--ink);" id="modalStrangleSpot">₹52,050.00</div>
+        </div>
+        <div>
+          <div style="font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase;">Expiry</div>
+          <div style="font-size:13px; font-weight:600; font-family:var(--font-mono); color:var(--ink);" id="modalStrangleExpiry">2026-11-23</div>
+        </div>
+        <div>
+          <div style="font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase;">Lot Size</div>
+          <div style="font-size:13px; font-weight:600; font-family:var(--font-mono); color:var(--ink);" id="modalStrangleLotSize">30 shares</div>
+        </div>
+        <div>
+          <div style="font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase;">Total Qty</div>
+          <div style="font-size:14px; font-weight:700; font-family:var(--font-mono); color:var(--brand-blue);" id="modalStrangleTotalQty">30 shares</div>
+        </div>
+      </div>
+
+      <!-- Strike Selection Preview -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div style="background:#EFF6FF; border:1px solid #BFDBFE; border-radius:8px; padding:12px 14px;">
+          <div style="font-size:11px; font-weight:700; color:#1D4ED8; text-transform:uppercase; display:flex; justify-content:space-between;">
+            <span>CALL LEG (CE)</span>
+            <span>NEXT ABOVE SPOT</span>
+          </div>
+          <div style="font-size:16px; font-weight:700; font-family:var(--font-mono); color:#1D4ED8; margin-top:4px;" id="modalStrangleCeStrike">52,100 CE</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:2px;" id="modalStrangleCeDetails">Order: BUY @ Live Ask</div>
+        </div>
+        <div style="background:#FFF1D6; border:1px solid #FED7AA; border-radius:8px; padding:12px 14px;">
+          <div style="font-size:11px; font-weight:700; color:#A15C00; text-transform:uppercase; display:flex; justify-content:space-between;">
+            <span>PUT LEG (PE)</span>
+            <span>NEXT BELOW SPOT</span>
+          </div>
+          <div style="font-size:16px; font-weight:700; font-family:var(--font-mono); color:#A15C00; margin-top:4px;" id="modalStranglePeStrike">52,000 PE</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:2px;" id="modalStranglePeDetails">Order: BUY @ Live Ask</div>
+        </div>
+      </div>
+
+      <!-- Lots and Sizing -->
+      <div class="form-grid" style="grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Lots per Leg</label>
+          <input type="number" class="form-input" id="modalStrangleLots" value="1" min="1" max="50" oninput="updateModalStrangleQty()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Order Type</label>
+          <select class="form-select" id="modalStrangleOrderType">
+            <option value="LIMIT" selected>LIMIT (with 2.0 pt buffer)</option>
+            <option value="MARKET">MARKET</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- TP & SL Configuration -->
+      <div style="border-top:1px solid var(--line); padding-top:12px;">
+        <div style="font-size:12px; font-weight:700; color:var(--ink); margin-bottom:8px;">Exit Rules (TP &amp; SL)</div>
+        <div class="form-grid" style="grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label class="form-label">Take Profit Mode</label>
+            <select class="form-select" id="modalStrangleTpMode">
+              <option value="NET_PROFIT" selected>NET_PROFIT (₹ Combined)</option>
+              <option value="PREMIUM_PCT">PREMIUM_PCT (%)</option>
+              <option value="POINTS">POINTS</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Take Profit Value</label>
+            <input type="number" class="form-input" id="modalStrangleTpValue" value="1500" step="50">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Stop Loss Mode</label>
+            <select class="form-select" id="modalStrangleSlMode">
+              <option value="NET_LOSS" selected>NET_LOSS (₹ Combined)</option>
+              <option value="PREMIUM_PCT">PREMIUM_PCT (%)</option>
+              <option value="POINTS">POINTS</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Stop Loss Value</label>
+            <input type="number" class="form-input" id="modalStrangleSlValue" value="1000" step="50">
+          </div>
+        </div>
+      </div>
+
+      <!-- Advanced Risk Guards: Profit Lock & Trailing Stop -->
+      <div style="background:#F8FAFC; border:1px solid var(--line); border-radius:8px; padding:12px 14px; display:flex; flex-direction:column; gap:10px;">
+        <!-- Profit Lock -->
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; cursor:pointer;">
+            <input type="checkbox" id="modalStrangleLockEnabled" checked style="width:16px; height:16px;">
+            <span>🔒 Profit Lock</span>
+          </label>
+          <div style="display:flex; align-items:center; gap:8px; font-size:12px;">
+            <span>When Hits ₹</span>
+            <input type="number" class="form-input" id="modalStrangleLockHit" value="1500" style="width:75px; padding:3px 6px;">
+            <span>Lock At ₹</span>
+            <input type="number" class="form-input" id="modalStrangleLockAt" value="500" style="width:75px; padding:3px 6px;">
+          </div>
+        </div>
+
+        <!-- Trailing Stop -->
+        <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid #E2E8F0; padding-top:8px;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; cursor:pointer;">
+            <input type="checkbox" id="modalStrangleTrailEnabled" checked style="width:16px; height:16px;">
+            <span>📈 Trailing Stop</span>
+          </label>
+          <div style="display:flex; align-items:center; gap:8px; font-size:12px;">
+            <span>Trail After ₹</span>
+            <input type="number" class="form-input" id="modalStrangleTrailHit" value="1200" style="width:75px; padding:3px 6px;">
+            <span>Trail Distance ₹</span>
+            <input type="number" class="form-input" id="modalStrangleTrailDist" value="300" style="width:75px; padding:3px 6px;">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Footer Actions -->
+    <div style="display:flex; justify-content:flex-end; gap:10px; border-top:1px solid var(--line); padding:14px 20px; background:#F8FAFC; border-radius:0 0 12px 12px;">
+      <button type="button" class="btn btn-outline" onclick="closeLaunchStrangleModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" id="btnExecuteStrangleAction" onclick="executeModalStrangle()" style="background:#2563EB; font-weight:700; color:#FFF; padding:8px 20px; border-radius:6px; border:none; cursor:pointer; font-size:13px;">
+        ▶ Execute PAPER Strangle
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Floating Basket Pill Bar -->
+<div id="floatingBasketBar" class="floating-basket-bar" onclick="toggleBasketModal()" style="display:none;">
+  <div style="display:flex; align-items:center; gap:10px;">
+    <span style="font-size:20px;">🧺</span>
+    <div>
+      <div style="font-weight:700; font-size:13px;">Basket (<span id="floatBasketCount">0</span> legs)</div>
+      <div style="font-size:11px; opacity:0.9;" id="floatBasketEst">Est: ₹0.00</div>
+    </div>
+  </div>
+  <button class="btn btn-sm" style="background:#FFF; color:#4338CA; font-weight:700; border:none; margin-left:14px; border-radius:14px; padding:4px 10px;">Open Cart ➔</button>
+</div>
+
+<!-- Basket Cart Modal -->
+<div class="modal-backdrop" id="basketCartModal" onclick="onBasketBackdropClick(event)">
+  <div class="modal-card" style="max-width:820px; width:95%; max-height:90vh; display:flex; flex-direction:column;">
+    <div class="modal-hdr" style="padding:14px 20px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; background:#F8FAFC;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span style="font-size:22px;">🧺</span>
+        <div>
+          <h3 style="font-size:16px; font-weight:800; color:var(--ink); margin:0;">
+            Multi-Leg Basket Order Cart
+          </h3>
+          <div style="font-size:11px; color:var(--muted); margin-top:2px;">
+            Add multiple Call/Put options, monitor continuous live prices, and execute simultaneously in one click.
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="live-pulse-badge">
+          <span class="live-dot"></span> LIVE TICK MONITORING
+        </span>
+        <button class="modal-close" onclick="closeBasketModal()">&times;</button>
+      </div>
+    </div>
+
+    <!-- Basket Body: List of legs -->
+    <div class="modal-body" style="padding:16px 20px; overflow-y:auto; flex:1; max-height:55vh;">
+      <div id="basketEmptyState" style="text-align:center; padding:40px 20px; color:var(--muted);">
+        <div style="font-size:40px; margin-bottom:10px;">🛒</div>
+        <div style="font-size:15px; font-weight:700; color:var(--ink);">Your Basket Cart is Empty</div>
+        <div style="font-size:12px; margin-top:6px; color:var(--muted); max-width:440px; margin-left:auto; margin-right:auto; line-height:1.5;">
+          Click <strong style="color:var(--brand-blue);">+🛒</strong> on any option strike row in the Option Chain or use <strong style="color:var(--brand-blue);">+ Add to Basket Cart 🧺</strong> in the Order Ticket to build your multi-leg strategy.
+        </div>
+      </div>
+
+      <div id="basketItemsTableContainer" style="display:none;">
+        <table class="chain-table basket-table" style="width:100%; border-collapse:collapse; font-size:12px;">
+          <thead>
+            <tr>
+              <th style="text-align:left;">Leg / Symbol</th>
+              <th style="text-align:center;">Side</th>
+              <th style="text-align:center;">Lots (Qty)</th>
+              <th style="text-align:center;">Product</th>
+              <th style="text-align:center;">Order Type</th>
+              <th style="text-align:right;">Continuous LTP</th>
+              <th style="text-align:right;">Order Price (₹)</th>
+              <th style="text-align:right;">Est. Margin</th>
+              <th style="text-align:center;">Remove</th>
+            </tr>
+          </thead>
+          <tbody id="basketTableBody">
+            <!-- Populated dynamically with continuous LTP tracking -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Basket Footer & Summary -->
+    <div class="modal-actions" style="padding:16px 20px; border-top:1px solid var(--line); background:#F8FAFC; display:flex; flex-direction:column; gap:12px;">
+      <!-- Capital & Margin Line -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; font-size:12px;">
+        <div style="display:flex; gap:18px; align-items:center;">
+          <div><span style="color:var(--muted);">Total Legs:</span> <strong id="basketTotalLegsCount">0</strong></div>
+          <div><span style="color:var(--muted);">Est. Required Capital:</span> <strong id="basketEstRequiredCapital" style="color:var(--brand-blue); font-size:14px;">₹0.00</strong></div>
+          <div><span style="color:var(--muted);">Available Cash:</span> <strong id="basketAvailCash">₹0.00</strong></div>
+        </div>
+        <div id="basketFundsStatus" class="margin-banner ok" style="margin:0; padding:4px 10px; font-size:11px;">
+          Ready to execute
+        </div>
+      </div>
+
+      <!-- Button actions -->
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <button class="btn btn-outline btn-sm" onclick="clearBasketCart()" id="btnClearBasket">Clear Cart</button>
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-outline" onclick="closeBasketModal()">Keep in Cart &amp; Close</button>
+          <button class="btn btn-primary" id="btnExecuteBasket" onclick="executeBasketOrders()" style="background:#10B981; border-color:#10B981; font-weight:700; padding:9px 18px;">
+            ⚡ Execute Basket (Buy / Sell All at Once)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const fmt = (n, d = 0) =>
+    n == null ? '–' : Number(n).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+  
+  const $ = (id) => document.getElementById(id);
+
+  let ws;
+  let currentIndex = localStorage.getItem('lastSelectedIndex') || 'BANKNIFTY';
+  let selectedExpiry = null;
+  let lastChainData = null;
+  let allExpiries = {};
+  let allSpots = {};
+  let lastIndexRendered = null;
+  let currentUser = null;
+
+  async function checkAuth() {
+    try {
+      const res = await fetch('/api/auth/me');
+      if (res.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
+      const data = await res.json();
+      if (res.ok && data.success && data.user) {
+        currentUser = data.user;
+        if ($('btnSignInNav')) $('btnSignInNav').style.display = 'none';
+        if ($('btnSignUpNav')) $('btnSignUpNav').style.display = 'none';
+        if ($('userProfileChip')) $('userProfileChip').style.display = 'inline-flex';
+        if ($('userNameNav')) $('userNameNav').textContent = currentUser.name.split(' ')[0];
+      } else {
+        window.location.href = '/login';
+      }
+    } catch (_) {}
+  }
+
+  async function handleLogout() {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('auth_user');
+      showToast('Logged out successfully', 'success');
+      setTimeout(() => window.location.href = '/login', 400);
+    } catch (_) {}
+  }
+
+  // Cached positions, orders, and funds data
+  let rawPositions = [];
+  let rawOrders = [];
+  let rawFunds = {
+    depositedBalance: 0,
+    availableBalance: 0,
+    usedMargin: 0,
+    totalEquity: 0,
+  };
+
+  let currentPosFilter = 'OPEN'; // 'OPEN' or 'ALL'
+  let currentOrdFilter = 'ALL';  // 'ALL', 'COMPLETE', 'REJECTED'
+
+  // Active Order Ticket State
+  let ticket = {
+    symbol: null,
+    token: null,
+    exchange: 'NFO',
+    lot: 30,
+    ltp: 0,
+    side: 'BUY',
+    lots: 1,
+    orderType: 'MARKET',
+    price: null,
+    product: 'INTRADAY',
+  };
+
+  // Index switcher logic
+  function selectIndex(idx) {
+    selectSearchedUnderlying(idx);
+  }
+
+  // 1. WebSocket & Data Handling
+  function connect() {
+    const token = localStorage.getItem('auth_token');
+    const wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + (token ? `?token=${encodeURIComponent(token)}` : '');
+    ws = new WebSocket(wsUrl);
+    
+    ws.onopen = () => {
+      $('marketStatusText').textContent = 'Market Open · Feed Connected';
+      $('statusText').textContent = 'Live Feed Connected';
+
+      // Send initial selection from localStorage if set
+      if (currentIndex) {
+        const savedExp = localStorage.getItem(`lastExpiry_${currentIndex}`);
+        ws.send(JSON.stringify({ type: 'select', index: currentIndex, expiry: savedExp || null }));
+      }
+    };
+
+    ws.onclose = (event) => {
+      if (event && event.code === 4001) {
+        window.location.href = '/login';
+        return;
+      }
+      $('marketStatusText').textContent = 'Feed Disconnected · Retrying...';
+      $('statusText').textContent = 'Reconnecting...';
+      setTimeout(connect, 2000);
+    };
+
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.type === 'init') {
+        if (m.allExpiries) allExpiries = m.allExpiries;
+        const initIndex = localStorage.getItem('lastSelectedIndex') || m.index || 'BANKNIFTY';
+        selectIndex(initIndex);
+
+        if (m.positions) {
+          rawPositions = m.positions;
+          renderPositions();
+        }
+        if (m.pnl) renderPnl(m.pnl);
+        if (m.funds) renderFunds(m.funds);
+        fetchOrders();
+        updateBasketBadge();
+      }
+      if (m.type === 'expiries') fillExpiries(m.expiries);
+      if (m.type === 'chain') {
+        renderChain(m);
+        if (m.positions) {
+          rawPositions = m.positions;
+          renderPositions();
+        }
+        if (m.pnl) renderPnl(m.pnl);
+        if (m.funds) renderFunds(m.funds);
+        updateBasketContinuousLtp(m.ticks, m.rows);
+      }
+    };
+  }
+
+  function fillExpiries(list) {
+    if (!list || !list.length) return;
+    $('expiry').innerHTML = list.map((x) => `<option value="${x}">${x}</option>`).join('');
+    if (selectedExpiry && list.includes(selectedExpiry)) {
+      $('expiry').value = selectedExpiry;
+    } else if (list.length) {
+      selectedExpiry = list[0];
+      $('expiry').value = selectedExpiry;
+    }
+  }
+
+  $('expiry').addEventListener('change', (e) => {
+    selectedExpiry = e.target.value;
+    localStorage.setItem(`lastExpiry_${currentIndex}`, selectedExpiry);
+    ws.send(JSON.stringify({ type: 'select', index: currentIndex, expiry: selectedExpiry }));
+  });
+
+  // 2. Render Option Chain
+  function renderChain(m) {
+    lastChainData = m;
+
+    if (m.allExpiries) allExpiries = m.allExpiries;
+
+    // Synchronize active index tabs if changed from server
+    if (m.index && m.index !== currentIndex) {
+      currentIndex = m.index;
+      localStorage.setItem('lastSelectedIndex', currentIndex);
+      document.querySelectorAll('.index-tab').forEach((b) => b.classList.remove('active'));
+      const activeBtn = $(`tab${currentIndex}`);
+      if (activeBtn) activeBtn.classList.add('active');
+    }
+
+    const displayNames = { BANKNIFTY: 'BANKNIFTY Spot', NIFTY: 'NIFTY 50 Spot', SENSEX: 'SENSEX Spot' };
+    $('spotIndexLabel').textContent = displayNames[currentIndex] || (currentIndex + ' Spot');
+    if ($('strangleBtnUnderlyingLabel')) $('strangleBtnUnderlyingLabel').textContent = m.underlying || m.index || currentIndex;
+
+    // Update Spots in Ticker Strip
+    if (m.spots) {
+      allSpots = m.spots;
+      const bn = m.spots.BANKNIFTY;
+      if (bn && bn.spot) {
+        $('tickerBnVal').textContent = fmt(bn.spot, 2);
+        const sign = bn.change >= 0 ? '▲ +' : '▼ -';
+        $('tickerBnChg').textContent = `${sign}${fmt(Math.abs(bn.change), 2)} (${bn.pctChange >= 0 ? '+' : ''}${fmt(bn.pctChange, 2)}%)`;
+        $('tickerBnChg').className = `ticker-change ${bn.change >= 0 ? 'up' : 'down'}`;
+      }
+      const nf = m.spots.NIFTY;
+      if (nf && nf.spot) {
+        $('tickerNiftyVal').textContent = fmt(nf.spot, 2);
+        const sign = nf.change >= 0 ? '▲ +' : '▼ -';
+        $('tickerNiftyChg').textContent = `${sign}${fmt(Math.abs(nf.change), 2)} (${nf.pctChange >= 0 ? '+' : ''}${fmt(nf.pctChange, 2)}%)`;
+        $('tickerNiftyChg').className = `ticker-change ${nf.change >= 0 ? 'up' : 'down'}`;
+      }
+      const sx = m.spots.SENSEX;
+      if (sx && sx.spot) {
+        $('tickerSensexVal').textContent = fmt(sx.spot, 2);
+        const sign = sx.change >= 0 ? '▲ +' : '▼ -';
+        $('tickerSensexChg').textContent = `${sign}${fmt(Math.abs(sx.change), 2)} (${sx.pctChange >= 0 ? '+' : ''}${fmt(sx.pctChange, 2)}%)`;
+        $('tickerSensexChg').className = `ticker-change ${sx.change >= 0 ? 'up' : 'down'}`;
+      }
+    }
+
+    // Active Spot & Change (with fallback to center median strike)
+    const spotNum = Number(m.spot);
+    const medianStrike = m.rows && m.rows.length ? m.rows[Math.floor(m.rows.length / 2)].strike : 0;
+    const effectiveSpot = spotNum > 0 ? spotNum : medianStrike;
+
+    if (spotNum > 0) {
+      $('spot').textContent = fmt(spotNum, 2);
+      const curStats = m.spots ? m.spots[currentIndex] : null;
+      if (curStats && curStats.change !== undefined) {
+        const sign = curStats.change >= 0 ? '▲ +' : '▼ -';
+        $('spotChgText').textContent = `${sign}${fmt(Math.abs(curStats.change), 2)} (${curStats.pctChange >= 0 ? '+' : ''}${fmt(curStats.pctChange, 2)}%)`;
+        $('spotChgText').className = curStats.change >= 0 ? 'gain' : 'loss';
+      }
+    } else if (medianStrike > 0) {
+      $('spot').textContent = `~₹${fmt(medianStrike, 2)}`;
+      $('spotChgText').textContent = '● Approx Spot (Live Feed Connecting)';
+      $('spotChgText').className = 'num gain';
+    }
+
+    // Update Expiries Dropdown if changed index or empty
+    if (m.expiries && (m.index !== lastIndexRendered || !$('expiry').options.length)) {
+      fillExpiries(m.expiries);
+      lastIndexRendered = m.index;
+    }
+
+    if (m.expiry) {
+      selectedExpiry = m.expiry;
+      $('expiry').value = m.expiry;
+      localStorage.setItem(`lastExpiry_${currentIndex}`, m.expiry);
+    }
+
+    $('statusText').textContent = 'Live · ' + new Date(m.ts).toLocaleTimeString('en-IN');
+
+    if (!m.rows || !m.rows.length) return;
+
+    // Calculate max OI for proportional bars and totals
+    let maxOi = 1;
+    let totalCeOi = m.summary?.totalCeOi != null ? m.summary.totalCeOi : 0;
+    let totalPeOi = m.summary?.totalPeOi != null ? m.summary.totalPeOi : 0;
+
+    m.rows.forEach(r => {
+      if (r.ce && r.ce.oi) {
+        maxOi = Math.max(maxOi, r.ce.oi);
+        if (!m.summary) totalCeOi += r.ce.oi;
+      }
+      if (r.pe && r.pe.oi) {
+        maxOi = Math.max(maxOi, r.pe.oi);
+        if (!m.summary) totalPeOi += r.pe.oi;
+      }
+    });
+
+    $('totCeOi').textContent = `${fmt(totalCeOi)} (${(totalCeOi / 100000).toFixed(1)}L)`;
+    $('totPeOi').textContent = `${fmt(totalPeOi)} (${(totalPeOi / 100000).toFixed(1)}L)`;
+    const pcrVal = m.summary?.pcr != null ? m.summary.pcr : (totalCeOi > 0 ? Number((totalPeOi / totalCeOi).toFixed(2)) : null);
+    if (pcrVal != null) {
+      const sentiment = pcrVal > 1.2 ? 'Bullish' : pcrVal < 0.8 ? 'Bearish' : 'Neutral';
+      $('pcrChip').textContent = `PCR: ${pcrVal} (${sentiment})`;
+    } else {
+      $('pcrChip').textContent = 'PCR: –';
+    }
+
+    const atm = m.rows.reduce(
+      (a, r) => Math.abs(r.strike - effectiveSpot) < Math.abs(a - effectiveSpot) ? r.strike : a,
+      m.rows[0].strike
+    );
+
+    $('chainBody').innerHTML = m.rows.map((r) => {
+      const isAtm = r.strike === atm;
+      const ceItm = r.strike < effectiveSpot ? ' itm' : '';
+      const peItm = r.strike > effectiveSpot ? ' itm' : '';
+
+      const ceLtp = r.ce && r.ce.ltp != null ? fmt(r.ce.ltp, 2) : '–';
+      const peLtp = r.pe && r.pe.ltp != null ? fmt(r.pe.ltp, 2) : '–';
+
+      const ceBid = r.ce && r.ce.bid != null ? fmt(r.ce.bid, 2) : '–';
+      const ceAsk = r.ce && r.ce.ask != null ? fmt(r.ce.ask, 2) : '–';
+      const peBid = r.pe && r.pe.bid != null ? fmt(r.pe.bid, 2) : '–';
+      const peAsk = r.pe && r.pe.ask != null ? fmt(r.pe.ask, 2) : '–';
+
+      const ceOiChg = r.ce && r.ce.oiChange != null ? (r.ce.oiChange > 0 ? `+${fmt(r.ce.oiChange)}` : fmt(r.ce.oiChange)) : '–';
+      const peOiChg = r.pe && r.pe.oiChange != null ? (r.pe.oiChange > 0 ? `+${fmt(r.pe.oiChange)}` : fmt(r.pe.oiChange)) : '–';
+
+      const ceWarn = (r.ce && r.ce.isIlliquid) ? `<span title="${(r.ce.illiquidReasons||[]).join('; ')}" style="cursor:help; margin-left:3px; font-size:11px;">⚠️</span>` : '';
+      const peWarn = (r.pe && r.pe.isIlliquid) ? `<span title="${(r.pe.illiquidReasons||[]).join('; ')}" style="cursor:help; margin-right:3px; font-size:11px;">⚠️</span>` : '';
+
+      const ceOiBar = r.ce && r.ce.oi ? Math.min(100, Math.round((r.ce.oi / maxOi) * 100)) : 0;
+      const peOiBar = r.pe && r.pe.oi ? Math.min(100, Math.round((r.pe.oi / maxOi) * 100)) : 0;
+
+      const ceJson = r.ce ? JSON.stringify(r.ce).replace(/'/g, "&apos;") : 'null';
+      const peJson = r.pe ? JSON.stringify(r.pe).replace(/'/g, "&apos;") : 'null';
+
+      return `<tr class="${isAtm ? 'atm-row' : ''}">
+        <td class="oi-bar-cell"><div class="oi-bar" style="width:${ceOiBar}%;"></div>${fmt(r.ce && r.ce.oi)}</td>
+        <td style="font-size:11px; color:${r.ce && r.ce.oiChange < 0 ? 'var(--loss-red)' : 'var(--ink)'}; text-align:right;">${ceOiChg}</td>
+        <td>${fmt(r.ce && r.ce.volume)}</td>
+        <td style="font-size:11px; color:var(--muted);">${ceBid}</td>
+        <td style="font-size:11px; color:var(--muted);">${ceAsk}</td>
+        <td class="ce ltp${ceItm} ltp-hover-wrap">
+          <span>${ceLtp}${ceWarn}</span>
+          ${r.ce ? `<div class="ltp-actions">
+            <button class="action-chip b" onclick='onTradeClick("BUY", ${ceJson})'>B</button>
+            <button class="action-chip s" onclick='onTradeClick("SELL", ${ceJson})'>S</button>
+            <button class="action-chip" style="background:#4338CA; color:#FFF; font-size:9px;" title="Add CE to Basket Cart" onclick='addToBasketFromChain("BUY", ${ceJson})'>+🛒</button>
+            <button class="action-chip" style="background:#0284C7; color:#FFF; font-size:9px;" title="View Option Details &amp; Chart" onclick='openContractChartModal(${ceJson})'>📈</button>
+          </div>` : ''}
+        </td>
+        <td class="strike-cell">${fmt(r.strike)} ${isAtm ? '<span style="font-size:9px; background:#F59E0B; color:#FFF; padding:1px 3px; border-radius:3px; margin-left:2px;">ATM</span>' : ''}</td>
+        <td class="pe ltp${peItm} ltp-hover-wrap" style="text-align:left;">
+          <span>${peWarn}${peLtp}</span>
+          ${r.pe ? `<div class="ltp-actions">
+            <button class="action-chip b" onclick='onTradeClick("BUY", ${peJson})'>B</button>
+            <button class="action-chip s" onclick='onTradeClick("SELL", ${peJson})'>S</button>
+            <button class="action-chip" style="background:#4338CA; color:#FFF; font-size:9px;" title="Add PE to Basket Cart" onclick='addToBasketFromChain("BUY", ${peJson})'>+🛒</button>
+            <button class="action-chip" style="background:#0284C7; color:#FFF; font-size:9px;" title="View Option Details &amp; Chart" onclick='openContractChartModal(${peJson})'>📈</button>
+          </div>` : ''}
+        </td>
+        <td style="font-size:11px; color:var(--muted); text-align:left;">${peBid}</td>
+        <td style="font-size:11px; color:var(--muted); text-align:left;">${peAsk}</td>
+        <td style="text-align:left;">${fmt(r.pe && r.pe.volume)}</td>
+        <td style="font-size:11px; color:${r.pe && r.pe.oiChange < 0 ? 'var(--loss-red)' : 'var(--ink)'}; text-align:left;">${peOiChg}</td>
+        <td class="oi-bar-cell"><div class="oi-bar-pe" style="width:${peOiBar}%;"></div>${fmt(r.pe && r.pe.oi)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // 3. Render Positions
+  function setPosFilter(filter) {
+    currentPosFilter = filter;
+    if ($('posFilterOpen')) $('posFilterOpen').className = 'filter-pill' + (filter === 'OPEN' ? ' active' : '');
+    if ($('posFilterClosed')) $('posFilterClosed').className = 'filter-pill' + (filter === 'CLOSED' ? ' active' : '');
+    if ($('posFilterAll')) $('posFilterAll').className = 'filter-pill' + (filter === 'ALL' ? ' active' : '');
+    renderPositions();
+  }
+
+  function renderPositions() {
+    const list = (rawPositions && rawPositions.length) ? rawPositions : [];
+
+    const openPositions = list.filter((p) => p.net_qty !== 0);
+    const closedPositions = list.filter((p) => p.net_qty === 0);
+
+    if ($('openPosCount')) $('openPosCount').textContent = openPositions.length;
+    if ($('closedPosCount')) $('closedPosCount').textContent = closedPositions.length;
+    if ($('allPosCount')) $('allPosCount').textContent = list.length;
+    if ($('positionsTitle')) {
+      $('positionsTitle').textContent = `Positions (${openPositions.length} Open)`;
+    }
+
+    const displayed = currentPosFilter === 'OPEN'
+      ? openPositions
+      : currentPosFilter === 'CLOSED'
+      ? closedPositions
+      : list;
+
+    if (!displayed || displayed.length === 0) {
+      const msg = currentPosFilter === 'OPEN'
+        ? 'No open positions'
+        : currentPosFilter === 'CLOSED'
+        ? 'No closed positions'
+        : 'No positions recorded';
+      $('positionsBody').innerHTML = `<tr><td colspan="10" class="empty" style="text-align:center; padding:28px; color:var(--muted);">${msg}</td></tr>`;
+      return;
+    }
+
+    $('positionsBody').innerHTML = displayed.map((p) => {
+      const isLong = p.net_qty > 0;
+      const isShort = p.net_qty < 0;
+      const isClosed = p.net_qty === 0;
+
+      const sideBadge = isLong
+        ? `<span class="badge-side badge-buy">BUY</span>`
+        : isShort
+        ? `<span class="badge-side badge-sell">SELL</span>`
+        : `<span class="badge-pos flat">CLOSED</span>`;
+
+      const avgPrice = isLong
+        ? p.buy_avg_price
+        : isShort
+        ? p.sell_avg_price
+        : (p.buy_avg_price || p.sell_avg_price || 0);
+
+      const ltp = p.current_ltp != null ? p.current_ltp : avgPrice;
+
+      const marginUsed = isLong
+        ? avgPrice * p.net_qty
+        : isShort
+        ? avgPrice * Math.abs(p.net_qty)
+        : 0;
+
+      const unPnl = p.unrealised_pnl || 0;
+      const unClass = unPnl > 0 ? 'gain' : unPnl < 0 ? 'loss' : '';
+      const unSign = unPnl > 0 ? '▲ +' : unPnl < 0 ? '▼ -' : '';
+      const unPct = marginUsed > 0 ? ((unPnl / marginUsed) * 100).toFixed(2) : '0.00';
+      const unPctStr = Number(unPct) >= 0 ? `+${unPct}` : unPct;
+      const unPnlDisplay = unPnl !== 0
+        ? `${unSign}₹${fmt(Math.abs(unPnl), 2)} (${unPctStr}%)`
+        : '₹0.00';
+
+      const rePnl = p.realised_pnl || 0;
+      const reClass = rePnl > 0 ? 'gain' : rePnl < 0 ? 'loss' : '';
+      const reSign = rePnl > 0 ? '▲ +' : rePnl < 0 ? '▼ -' : '';
+      const rePnlDisplay = rePnl !== 0 ? `${reSign}₹${fmt(Math.abs(rePnl), 2)}` : '₹0.00';
+
+      const prodText = p.product || 'INTRADAY';
+      const isTillExpiry = prodText.includes('EXPIRY') || prodText.includes('CARRY') || prodText.includes('NRML');
+      const prodBadgeStyle = isTillExpiry
+        ? 'background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE;'
+        : 'background:var(--bg-paper); color:var(--ink); border:1px solid var(--line);';
+      const posObjJson = JSON.stringify({
+        id: p.id,
+        symbol: p.symbol,
+        product: prodText,
+        net_qty: p.net_qty,
+        side: isLong ? 'BUY' : 'SELL',
+        avgPrice: avgPrice,
+      }).replace(/'/g, "&apos;");
+
+      return `<tr>
+        <td style="text-align:left; font-weight:700;">${p.symbol}</td>
+        <td style="text-align:center;">
+          <span style="font-size:10px; font-weight:700; ${prodBadgeStyle} padding:2px 6px; border-radius:4px; cursor:pointer;" title="Click to edit/convert product" onclick='openEditPosModal(${posObjJson})'>
+            ${prodText} ✏️
+          </span>
+        </td>
+        <td style="text-align:center;">${sideBadge}</td>
+        <td style="text-align:right; font-weight:700;">${p.net_qty}</td>
+        <td style="text-align:right;">${fmt(avgPrice, 2)}</td>
+        <td style="text-align:right; font-weight:700;">${fmt(ltp, 2)}</td>
+        <td style="text-align:right;">₹${fmt(marginUsed, 2)}</td>
+        <td style="text-align:right;" class="${unClass}">${unPnlDisplay}</td>
+        <td style="text-align:right;" class="${reClass}">${rePnlDisplay}</td>
+        <td style="text-align:center; white-space:nowrap;">
+          ${!isClosed
+            ? `<button class="btn btn-secondary btn-sm" style="margin-right:4px;" onclick='openEditPosModal(${posObjJson})'>Edit</button><button class="btn btn-danger-outline btn-sm" onclick="closePosition('${p.id}')">Close</button>`
+            : '<span style="color:var(--muted); font-size:11px;">Flat</span>'}
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  window.closePos = closePosition;
+
+  async function squareOffAllPositions() {
+    if (!confirm('Are you sure you want to square off all open positions?')) return;
+    try {
+      const res = await fetch('/api/positions/square-off-all', { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        showToast(`Squared off ${data.squaredOffCount} position(s)`, 'success');
+        refreshPortfolio();
+      } else {
+        showToast(data.error || 'Failed to square off', 'error');
+      }
+    } catch (_) {
+      showToast('Network error during square off', 'error');
+    }
+  }
+
+  function exportPositionsCsv() {
+    const list = (rawPositions && rawPositions.length) ? rawPositions : defaultShowcasePositions;
+    const displayed = currentPosFilter === 'OPEN'
+      ? list.filter((p) => p.net_qty !== 0)
+      : currentPosFilter === 'CLOSED'
+      ? list.filter((p) => p.net_qty === 0)
+      : list;
+
+    if (!displayed.length) {
+      showToast('No positions to export', 'error');
+      return;
+    }
+
+    const headers = ['Instrument', 'Product', 'Side', 'Qty', 'Avg Price', 'LTP', 'Margin Used', 'Unrealised PnL', 'Realised PnL'];
+    const rows = displayed.map((p) => {
+      const isLong = p.net_qty > 0;
+      const isShort = p.net_qty < 0;
+      const side = isLong ? 'BUY' : isShort ? 'SELL' : 'CLOSED';
+      const avg = isLong ? p.buy_avg_price : isShort ? p.sell_avg_price : (p.buy_avg_price || p.sell_avg_price || 0);
+      const ltp = p.current_ltp != null ? p.current_ltp : avg;
+      const margin = isLong ? avg * p.net_qty : isShort ? avg * Math.abs(p.net_qty) : 0;
+      return [
+        `"${p.symbol}"`,
+        p.product || 'INTRADAY',
+        side,
+        p.net_qty,
+        avg.toFixed(2),
+        ltp.toFixed(2),
+        margin.toFixed(2),
+        (p.unrealised_pnl || 0).toFixed(2),
+        (p.realised_pnl || 0).toFixed(2),
+      ].join(',');
+    });
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `positions_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast('Exported positions CSV', 'success');
+  }
+
+  // 4. Render Orders
+  function setOrdFilter(filter) {
+    currentOrdFilter = filter;
+    $('ordFilterAll').className = 'filter-pill' + (filter === 'ALL' ? ' active' : '');
+    $('ordFilterComplete').className = 'filter-pill' + (filter === 'COMPLETE' ? ' active' : '');
+    $('ordFilterRejected').className = 'filter-pill' + (filter === 'REJECTED' ? ' active' : '');
+    renderOrders();
+  }
+
+  function renderOrders() {
+    $('ordCountAll').textContent = rawOrders.length;
+    $('ordCountComplete').textContent = rawOrders.filter((o) => o.status === 'COMPLETE').length;
+    $('ordCountRejected').textContent = rawOrders.filter((o) => o.status === 'REJECTED').length;
+
+    let displayed = rawOrders;
+    if (currentOrdFilter === 'COMPLETE') displayed = rawOrders.filter((o) => o.status === 'COMPLETE');
+    if (currentOrdFilter === 'REJECTED') displayed = rawOrders.filter((o) => o.status === 'REJECTED');
+
+    if (!displayed || displayed.length === 0) {
+      $('ordersBody').innerHTML = `<tr><td colspan="13" class="empty" style="text-align:center; padding:28px; color:var(--muted);">No orders found</td></tr>`;
+      return;
+    }
+
+    $('ordersBody').innerHTML = displayed.map((o) => {
+      const timeStr = new Date(o.created_at).toLocaleTimeString('en-IN');
+      const sideBadge = o.side === 'BUY'
+        ? `<span class="badge-side badge-buy">BUY</span>`
+        : `<span class="badge-side badge-sell">SELL</span>`;
+      
+      const statusBadge = o.status === 'COMPLETE'
+        ? `<span class="badge-status complete">COMPLETE</span>`
+        : `<span class="badge-status rejected" title="${o.reject_reason || ''}">REJECTED</span>`;
+
+      return `<tr>
+        <td style="text-align:left; color:var(--muted); font-size:11px;">${timeStr}</td>
+        <td style="text-align:left; font-family:var(--font-mono); font-size:11px; color:var(--muted);">${o.order_id}</td>
+        <td style="text-align:left; font-weight:700;">${o.symbol}</td>
+        <td style="text-align:center;">${sideBadge}</td>
+        <td style="font-weight:700; text-align:right;">${o.qty}</td>
+        <td>${o.order_type}</td>
+        <td>${o.price != null ? '₹' + fmt(o.price, 2) : 'MKT'}</td>
+        <td style="font-weight:700;">₹${fmt(o.avg_price, 2)}</td>
+        <td style="color:var(--muted);">₹${fmt(o.slippage, 2)}</td>
+        <td style="color:var(--muted);">₹${fmt(o.brokerage, 2)}</td>
+        <td style="text-align:center;">${statusBadge}</td>
+        <td style="text-align:center;"><span style="font-size:10px; font-weight:700; padding:2px 5px; border-radius:3px; background:var(--bg-paper); border:1px solid var(--line);">${o.mode}</span></td>
+        <td style="text-align:center; color:var(--muted); font-size:11px;">${o.source}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function fetchOrders() {
+    try {
+      const res = await fetch('/api/orders?limit=100');
+      rawOrders = await res.json();
+      renderOrders();
+    } catch (_) {}
+  }
+
+  // 5. Render Funds & Header
+  function renderFunds(funds) {
+    if (!funds) return;
+    rawFunds = funds;
+    $('hdrAvailableFunds').textContent = `₹${fmt(funds.availableBalance, 2)}`;
+    $('hdrUsedMargin').textContent = `₹${fmt(funds.usedMargin, 2)}`;
+    $('modalCurrentCapital').textContent = `₹${fmt(funds.depositedBalance, 2)}`;
+    $('modalCurrentAvail').textContent = `₹${fmt(funds.availableBalance, 2)}`;
+  }
+
+  function renderPnl(pnl) {
+    if (!pnl) return;
+    const dailySign = pnl.dailyPnl > 0 ? '▲ +' : pnl.dailyPnl < 0 ? '▼ -' : '';
+    const dailyClass = pnl.dailyPnl > 0 ? 'gain' : pnl.dailyPnl < 0 ? 'loss' : '';
+    $('hdrDailyPnl').textContent = `${dailySign}₹${fmt(Math.abs(pnl.dailyPnl), 2)}`;
+    $('hdrDailyPnl').className = `num ${dailyClass}`;
+
+    // Update Hero Day P&L Banner
+    if ($('heroDailyPnl')) {
+      const cap = rawFunds?.depositedBalance || 0;
+      const pct = cap > 0 ? ((pnl.dailyPnl / cap) * 100).toFixed(2) : '0.00';
+      const pctSign = Number(pct) >= 0 ? '+' : '';
+
+      $('heroDailyPnl').textContent = `${dailySign}₹${fmt(Math.abs(pnl.dailyPnl), 2)}`;
+      $('heroDailyPnl').style.color = pnl.dailyPnl >= 0 ? 'var(--gain-green)' : 'var(--loss-red)';
+      $('heroPnlPct').textContent = `(${pctSign}${pct}% on capital)`;
+
+      const reSign = pnl.realisedPnl >= 0 ? '+' : '';
+      const unSign = pnl.unrealisedPnl >= 0 ? '+' : '';
+
+      $('heroRealisedPnl').textContent = `₹${reSign}${fmt(pnl.realisedPnl, 2)}`;
+      $('heroRealisedPnl').style.color = pnl.realisedPnl > 0 ? 'var(--gain-green)' : pnl.realisedPnl < 0 ? 'var(--loss-red)' : 'var(--ink)';
+
+      $('heroUnrealisedPnl').textContent = `₹${unSign}${fmt(pnl.unrealisedPnl, 2)}`;
+      $('heroUnrealisedPnl').style.color = pnl.unrealisedPnl > 0 ? 'var(--gain-green)' : pnl.unrealisedPnl < 0 ? 'var(--loss-red)' : 'var(--ink)';
+
+      $('heroBrokerage').textContent = `₹${fmt(pnl.totalBrokerage, 2)}`;
+
+      const chartPath = $('heroPnlChart');
+      if (chartPath) {
+        chartPath.setAttribute('stroke', pnl.dailyPnl >= 0 ? '#0B7A4B' : '#C23B22');
+      }
+    }
+  }
+
+  // 6. Order Ticket Interactions (Drawer)
+  function onTradeClick(side, contract) {
+    if (!contract || !contract.symbol) return;
+    openOrderTicket({
+      symbol: contract.symbol,
+      token: contract.token,
+      exchange: contract.exchange || (currentIndex === 'SENSEX' ? 'BFO' : 'NFO'),
+      lot: contract.lot || (lastChainData?.lotSize || 30),
+      ltp: contract.ltp || 0,
+      side: side || 'BUY',
+    });
+  }
+
+  function openOrderTicket(opts) {
+    ticket = {
+      symbol: opts.symbol,
+      token: opts.token,
+      exchange: opts.exchange || (currentIndex === 'SENSEX' ? 'BFO' : 'NFO'),
+      lot: opts.lot || 30,
+      ltp: opts.ltp || 0,
+      side: opts.side || 'BUY',
+      lots: 1,
+      orderType: 'MARKET',
+      price: opts.ltp || null,
+      product: 'INTRADAY',
+    };
+
+    const instType = (lastChainData?.underlyingType === 'STOCK') ? 'OPTSTK' : 'OPTIDX';
+    $('ticketSymbol').textContent = ticket.symbol;
+    $('ticketSubtitle').textContent = `${ticket.exchange} ${instType} · ${currentIndex} · Lot Size: ${ticket.lot} shares`;
+    if ($('ticketLotHint')) {
+      $('ticketLotHint').textContent = `1 lot = ${ticket.lot} shares`;
+    }
+    $('ticketLtp').textContent = ticket.ltp ? `₹${fmt(ticket.ltp, 2)}` : 'Waiting for tick';
+    $('ticketLots').value = 1;
+    $('ticketPrice').value = ticket.ltp ? ticket.ltp.toFixed(2) : '';
+
+    setSide(ticket.side);
+    setOrderType(ticket.orderType);
+    setProduct(ticket.product);
+    updateQtyDisplay();
+    calculateMarginEstimate();
+
+    $('orderDrawer').classList.add('open');
+    $('mainWorkspace').classList.add('drawer-open');
+  }
+
+  function closeOrderTicket() {
+    $('orderDrawer').classList.remove('open');
+    $('mainWorkspace').classList.remove('drawer-open');
+  }
+
+  function setSide(s) {
+    ticket.side = s;
+    if (s === 'BUY') {
+      $('btnBuy').className = 'segmented-btn active-buy';
+      $('btnSell').className = 'segmented-btn';
+      $('btnSubmitOrder').className = 'btn btn-primary';
+      $('btnSubmitOrder').style.background = 'var(--gain-green)';
+      $('btnSubmitOrder').textContent = `Place Paper Order (BUY ${ticket.lots * ticket.lot} Qty)`;
+    } else {
+      $('btnBuy').className = 'segmented-btn';
+      $('btnSell').className = 'segmented-btn active-sell';
+      $('btnSubmitOrder').className = 'btn btn-primary';
+      $('btnSubmitOrder').style.background = 'var(--loss-red)';
+      $('btnSubmitOrder').textContent = `Place Paper Order (SELL ${ticket.lots * ticket.lot} Qty)`;
+    }
+    calculateMarginEstimate();
+  }
+
+  function stepLots(delta) {
+    let current = parseInt($('ticketLots').value, 10) || 1;
+    current = Math.max(1, current + delta);
+    $('ticketLots').value = current;
+    ticket.lots = current;
+    updateQtyDisplay();
+    calculateMarginEstimate();
+  }
+
+  function updateQtyDisplay() {
+    const lots = Math.max(1, parseInt($('ticketLots').value, 10) || 1);
+    ticket.lots = lots;
+    const totalQty = lots * ticket.lot;
+    $('ticketQtyNote').textContent = `= ${totalQty} shares`;
+    const action = ticket.side === 'BUY' ? 'BUY' : 'SELL';
+    $('btnSubmitOrder').textContent = `Place Paper Order (${action} ${totalQty} Qty)`;
+  }
+
+  function setOrderType(t) {
+    ticket.orderType = t;
+    if (t === 'MARKET') {
+      $('btnTypeMarket').className = 'segmented-btn active-opt';
+      $('btnTypeLimit').className = 'segmented-btn';
+      $('priceRow').style.display = 'none';
+    } else {
+      $('btnTypeMarket').className = 'segmented-btn';
+      $('btnTypeLimit').className = 'segmented-btn active-opt';
+      $('priceRow').style.display = 'flex';
+      if (!$('ticketPrice').value && ticket.ltp) {
+        $('ticketPrice').value = ticket.ltp.toFixed(2);
+      }
+    }
+    calculateMarginEstimate();
+  }
+
+  function setProduct(p) {
+    ticket.product = p;
+    if (p === 'INTRADAY') {
+      $('btnProdIntra').className = 'segmented-btn active-opt';
+      $('btnProdCarry').className = 'segmented-btn';
+    } else {
+      $('btnProdIntra').className = 'segmented-btn';
+      $('btnProdCarry').className = 'segmented-btn active-opt';
+    }
+  }
+
+  // Margin Estimation
+  async function calculateMarginEstimate() {
+    const totalQty = (parseInt($('ticketLots').value, 10) || 1) * ticket.lot;
+    const priceVal = ticket.orderType === 'LIMIT'
+      ? parseFloat($('ticketPrice').value) || ticket.ltp || 0
+      : ticket.ltp || 0;
+
+    const payload = {
+      symbol: ticket.symbol,
+      token: ticket.token,
+      side: ticket.side,
+      qty: totalQty,
+      price: priceVal,
+      orderType: ticket.orderType,
+    };
+
+    try {
+      const res = await fetch('/api/orders/estimate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.success) return;
+
+      $('ticketOrderVal').textContent = `₹${fmt(data.orderAmount, 2)}`;
+      $('ticketReqMargin').textContent = `₹${fmt(data.requiredMargin, 2)}`;
+      $('ticketAvailMargin').textContent = `₹${fmt(data.availableBalance, 2)}`;
+      $('ticketAfterMargin').textContent = `₹${fmt(data.balanceAfterTrade, 2)}`;
+
+      const banner = $('marginStatusBanner');
+      const submitBtn = $('btnSubmitOrder');
+
+      if (data.canPlace) {
+        banner.className = 'margin-banner ok';
+        banner.textContent = `✓ Sufficient cash available (Remaining: ₹${fmt(data.balanceAfterTrade, 2)})`;
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = '1';
+      } else {
+        const shortfall = data.requiredMargin - data.availableBalance;
+        banner.className = 'margin-banner insufficient';
+        banner.textContent = `✕ Insufficient cash: Short by ₹${fmt(shortfall, 2)}`;
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = '0.5';
+      }
+    } catch (_) {}
+  }
+
+  async function submitOrder() {
+    const totalQty = ticket.lots * ticket.lot;
+    const priceVal = ticket.orderType === 'LIMIT' ? parseFloat($('ticketPrice').value) : null;
+
+    if (ticket.orderType === 'LIMIT' && (!priceVal || priceVal <= 0)) {
+      showToast('Please enter a valid limit price', 'error');
+      return;
+    }
+
+    const payload = {
+      symbol: ticket.symbol,
+      token: ticket.token,
+      exchange: ticket.exchange,
+      side: ticket.side,
+      qty: totalQty,
+      orderType: ticket.orderType,
+      price: priceVal,
+      product: ticket.product,
+      source: 'manual',
+    };
+
+    $('btnSubmitOrder').disabled = true;
+    $('btnSubmitOrder').textContent = 'Placing...';
+
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Order placement failed');
+      }
+
+      showToast(`Order Complete: ${data.order.side} ${data.order.qty} @ ₹${data.order.avg_price}`, 'success');
+      closeOrderTicket();
+
+      fetchOrders();
+      refreshPortfolio();
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      $('btnSubmitOrder').disabled = false;
+      setSide(ticket.side);
+    }
+  }
+
+  async function closePosition(id) {
+    if (!confirm('Are you sure you want to close this position at Market price?')) return;
+    try {
+      const res = await fetch(`/api/positions/${id}/close`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to close position');
+      }
+      showToast(`Position closed: ${data.order.side} ${data.order.qty} @ ₹${data.order.avg_price}`, 'success');
+      fetchOrders();
+      refreshPortfolio();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  async function refreshPortfolio() {
+    try {
+      const [posRes, pnlRes, fundsRes] = await Promise.all([
+        fetch('/api/positions'),
+        fetch('/api/pnl'),
+        fetch('/api/funds'),
+      ]);
+      rawPositions = await posRes.json();
+      const pnl = await pnlRes.json();
+      const funds = await fundsRes.json();
+      renderPositions();
+      renderPnl(pnl);
+      renderFunds(funds);
+    } catch (_) {}
+  }
+
+  // 7. Modals
+  function openAddFundsModal() {
+    $('addFundsInput').value = '';
+    renderFunds(rawFunds);
+    $('addFundsModal').classList.add('open');
+  }
+
+  function closeAddFundsModal() {
+    $('addFundsModal').classList.remove('open');
+  }
+
+  function setAddAmount(val) {
+    $('addFundsInput').value = val;
+  }
+
+  async function confirmAddFunds() {
+    const val = parseFloat($('addFundsInput').value);
+    if (!val || val <= 0) {
+      showToast('Please enter a valid positive amount', 'error');
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/funds/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: val }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Failed to add funds');
+
+      showToast(`Added ₹${fmt(val, 2)} to paper capital!`, 'success');
+      closeAddFundsModal();
+      renderFunds(data.funds);
+      refreshPortfolio();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  function openResetModal() {
+    $('resetModal').classList.add('open');
+  }
+
+  function closeResetModal() {
+    $('resetModal').classList.remove('open');
+  }
+
+  async function confirmResetPortfolio() {
+    const bal = parseFloat($('resetCapitalInput').value) || 0;
+    try {
+      const res = await fetch('/api/portfolio/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ balance: bal }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Reset failed');
+
+      showToast('All past orders and positions deleted. Portfolio reset!', 'success');
+      closeResetModal();
+      rawPositions = [];
+      rawOrders = [];
+      renderPositions();
+      renderOrders();
+      renderFunds(data.funds);
+      refreshPortfolio();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  function onBackdropClick(e) {
+    if (e.target.id === 'addFundsModal') closeAddFundsModal();
+    if (e.target.id === 'resetModal') closeResetModal();
+  }
+
+  // --- Edit Position Product Controller ---
+  let activeEditingPos = null;
+
+  function openEditPosModal(pos) {
+    if (!pos) return;
+    activeEditingPos = pos;
+    $('editPosId').value = pos.id || pos.symbol;
+    $('editPosSymbol').textContent = pos.symbol;
+    $('editPosQty').textContent = Math.abs(pos.net_qty || 0);
+
+    const sideBadge = $('editPosSideBadge');
+    if (pos.side === 'BUY') {
+      sideBadge.className = 'badge-side badge-buy';
+      sideBadge.textContent = 'BUY';
+    } else {
+      sideBadge.className = 'badge-side badge-sell';
+      sideBadge.textContent = 'SELL';
+    }
+
+    const curProd = (pos.product || 'INTRADAY').toUpperCase();
+    $('editPosCurProduct').textContent = curProd;
+
+    const isTillExpiry = curProd.includes('EXPIRY') || curProd.includes('CARRY') || curProd.includes('NRML');
+    if (isTillExpiry) {
+      $('radioCarry').checked = true;
+      onEditProductRadioChange('TILL EXPIRY');
+    } else {
+      $('radioIntraday').checked = true;
+      onEditProductRadioChange('INTRADAY');
+    }
+
+    $('editPositionModal').classList.add('open');
+  }
+
+  function closeEditPosModal() {
+    $('editPositionModal').classList.remove('open');
+    activeEditingPos = null;
+  }
+
+  function onEditPosBackdropClick(e) {
+    if (e.target.id === 'editPositionModal') closeEditPosModal();
+  }
+
+  function onEditProductRadioChange(val) {
+    const isTillExp = val.includes('EXPIRY');
+    const intradayLabel = $('optIntradayLabel');
+    const carryLabel = $('optCarryLabel');
+    const notice = $('editPosNotice');
+
+    if (isTillExp) {
+      carryLabel.style.borderColor = 'var(--brand-blue)';
+      carryLabel.style.background = '#EFF6FF';
+      intradayLabel.style.borderColor = 'var(--line)';
+      intradayLabel.style.background = '#FFF';
+      notice.innerHTML = '🌙 <strong>Till Expiry (NRML):</strong> Position will be held overnight across trading sessions until contract expiry.';
+      notice.style.background = '#EFF6FF';
+      notice.style.borderColor = '#BFDBFE';
+      notice.style.color = '#1D4ED8';
+    } else {
+      intradayLabel.style.borderColor = 'var(--brand-blue)';
+      intradayLabel.style.background = '#EFF6FF';
+      carryLabel.style.borderColor = 'var(--line)';
+      carryLabel.style.background = '#FFF';
+      notice.innerHTML = '☀️ <strong>Intraday (MIS):</strong> Position is designated for same-day trading and subject to intraday square-off.';
+      notice.style.background = '#FFFBEB';
+      notice.style.borderColor = '#FDE68A';
+      notice.style.color = '#92400E';
+    }
+  }
+
+  async function savePositionProduct() {
+    const posId = $('editPosId').value;
+    if (!posId) return;
+
+    const selectedRadio = document.querySelector('input[name="editPosProductRadio"]:checked');
+    const newProduct = selectedRadio ? selectedRadio.value : 'INTRADAY';
+
+    const saveBtn = $('btnSavePosProduct');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving...';
+
+    try {
+      const res = await fetch(`/api/positions/${encodeURIComponent(posId)}/convert`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ product: newProduct }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to update position product');
+      }
+
+      showToast(`Position ${data.position?.symbol || ''} converted to ${newProduct}`, 'success');
+      closeEditPosModal();
+
+      if (data.positions) {
+        rawPositions = data.positions;
+        renderPositions();
+      } else {
+        refreshPortfolio();
+      }
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save Changes';
+    }
+  }
+
+  function showToast(msg, type = 'info') {
+    const t = $('toast');
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    setTimeout(() => { t.className = 'toast'; }, 3500);
+  }
+
+
+  // 7. Multi-Leg Basket Cart & Continuous LTP Monitoring Engine
+  let basketItems = [];
+  try {
+    basketItems = JSON.parse(localStorage.getItem('trading_basket_items') || '[]');
+    if (!Array.isArray(basketItems)) basketItems = [];
+  } catch (_) {
+    basketItems = [];
+  }
+
+  function saveBasket() {
+    try {
+      localStorage.setItem('trading_basket_items', JSON.stringify(basketItems));
+    } catch (_) {}
+    updateBasketBadge();
+  }
+
+  function updateBasketBadge() {
+    const count = basketItems.length;
+    if ($('headerBasketBadge')) {
+      $('headerBasketBadge').textContent = count;
+      $('headerBasketBadge').style.display = count > 0 ? 'inline-block' : 'none';
+    }
+    if ($('sidebarBasketBadge')) {
+      $('sidebarBasketBadge').textContent = count;
+      $('sidebarBasketBadge').style.display = count > 0 ? 'inline-block' : 'none';
+    }
+    const floatBar = $('floatingBasketBar');
+    if (floatBar) {
+      floatBar.style.display = count > 0 ? 'flex' : 'none';
+      if ($('floatBasketCount')) $('floatBasketCount').textContent = count;
+    }
+  }
+
+  function toggleBasketModal() {
+    const modal = $('basketCartModal');
+    if (!modal) return;
+    if (modal.classList.contains('open')) {
+      closeBasketModal();
+    } else {
+      openBasketModal();
+    }
+  }
+
+  function openBasketModal() {
+    renderBasketTable();
+    $('basketCartModal').classList.add('open');
+  }
+
+  function closeBasketModal() {
+    $('basketCartModal').classList.remove('open');
+  }
+
+  function onBasketBackdropClick(e) {
+    if (e.target.id === 'basketCartModal') {
+      closeBasketModal();
+    }
+  }
+
+  function addToBasket(item) {
+    if (!item || !item.symbol) return;
+    const existing = basketItems.find(x => x.symbol === item.symbol && x.side === item.side);
+    if (existing) {
+      existing.lots = (parseInt(existing.lots, 10) || 1) + (parseInt(item.lots, 10) || 1);
+      showToast(`Updated Basket: +${item.lots || 1} lot added to ${item.symbol} (${item.side})`, 'success');
+    } else {
+      const newItem = {
+        id: 'b_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+        symbol: item.symbol,
+        token: String(item.token),
+        exchange: item.exchange || (currentIndex === 'SENSEX' ? 'BFO' : 'NFO'),
+        side: (item.side || 'BUY').toUpperCase(),
+        lots: parseInt(item.lots, 10) || 1,
+        lot: parseInt(item.lot, 10) || (lastChainData?.lotSize || 30),
+        product: item.product || 'INTRADAY',
+        orderType: item.orderType || 'MARKET',
+        price: item.price != null && !isNaN(item.price) ? Number(item.price) : (item.ltp || 0),
+        ltp: Number(item.ltp) || 0,
+        lastLtp: Number(item.ltp) || 0,
+      };
+      basketItems.push(newItem);
+      showToast(`Added ${item.symbol} (${newItem.side}) to Basket Cart 🧺`, 'success');
+    }
+    saveBasket();
+    renderBasketTable();
+    calculateBasketSummaryEstimate();
+  }
+
+  function addToBasketFromChain(side, contract) {
+    if (!contract || !contract.symbol) return;
+    const lotSize = contract.lot || (lastChainData?.lotSize || 30);
+    const exch = contract.exchange || (currentIndex === 'SENSEX' ? 'BFO' : 'NFO');
+    const ltp = contract.ltp || (side === 'BUY' ? contract.ask : contract.bid) || 0;
+
+    addToBasket({
+      symbol: contract.symbol,
+      token: String(contract.token),
+      exchange: exch,
+      side: side || 'BUY',
+      lots: 1,
+      lot: lotSize,
+      product: 'INTRADAY',
+      orderType: 'MARKET',
+      price: ltp,
+      ltp: ltp,
+    });
+  }
+
+  function addCurrentTicketToBasket() {
+    if (!ticket || !ticket.symbol) {
+      showToast('No option selected in ticket', 'error');
+      return;
+    }
+    const lots = Math.max(1, parseInt($('ticketLots').value, 10) || ticket.lots || 1);
+    const limitPrice = ticket.orderType === 'LIMIT'
+      ? (parseFloat($('ticketPrice').value) || ticket.ltp || 0)
+      : null;
+
+    addToBasket({
+      symbol: ticket.symbol,
+      token: String(ticket.token),
+      exchange: ticket.exchange || (currentIndex === 'SENSEX' ? 'BFO' : 'NFO'),
+      side: ticket.side || 'BUY',
+      lots,
+      lot: ticket.lot || (lastChainData?.lotSize || 30),
+      product: ticket.product || 'INTRADAY',
+      orderType: ticket.orderType || 'MARKET',
+      price: limitPrice != null ? limitPrice : ticket.ltp,
+      ltp: ticket.ltp || 0,
+    });
+
+    closeOrderTicket();
+  }
+
+  function removeBasketItem(id) {
+    basketItems = basketItems.filter(x => x.id !== id);
+    saveBasket();
+    renderBasketTable();
+    showToast('Removed leg from basket', 'info');
+  }
+
+  function clearBasketCart() {
+    if (!basketItems.length) return;
+    if (confirm('Are you sure you want to clear all legs from your Basket Cart?')) {
+      basketItems = [];
+      saveBasket();
+      renderBasketTable();
+      showToast('Basket Cart cleared', 'info');
+    }
+  }
+
+  function updateBasketItemSide(id, side) {
+    const item = basketItems.find(x => x.id === id);
+    if (item) {
+      item.side = side;
+      saveBasket();
+      renderBasketTable();
+    }
+  }
+
+  function updateBasketItemLots(id, delta) {
+    const item = basketItems.find(x => x.id === id);
+    if (item) {
+      item.lots = Math.max(1, (parseInt(item.lots, 10) || 1) + delta);
+      saveBasket();
+      renderBasketTable();
+    }
+  }
+
+  function onBasketLotsInput(id, val) {
+    const item = basketItems.find(x => x.id === id);
+    if (item) {
+      item.lots = Math.max(1, parseInt(val, 10) || 1);
+      saveBasket();
+      renderBasketTable();
+    }
+  }
+
+  function updateBasketItemProduct(id, product) {
+    const item = basketItems.find(x => x.id === id);
+    if (item) {
+      item.product = product;
+      saveBasket();
+    }
+  }
+
+  function updateBasketItemOrderType(id, type) {
+    const item = basketItems.find(x => x.id === id);
+    if (item) {
+      item.orderType = type;
+      if (type === 'MARKET') item.price = item.ltp;
+      saveBasket();
+      renderBasketTable();
+    }
+  }
+
+  function updateBasketItemPrice(id, val) {
+    const item = basketItems.find(x => x.id === id);
+    if (item) {
+      item.price = Math.max(0.05, parseFloat(val) || 0);
+      saveBasket();
+      calculateBasketSummaryEstimate();
+    }
+  }
+
+  function renderBasketTable() {
+    const emptyState = $('basketEmptyState');
+    const tableContainer = $('basketItemsTableContainer');
+    const tbody = $('basketTableBody');
+    const totalLegsEl = $('basketTotalLegsCount');
+
+    if (!basketItems || basketItems.length === 0) {
+      if (emptyState) emptyState.style.display = 'block';
+      if (tableContainer) tableContainer.style.display = 'none';
+      if (totalLegsEl) totalLegsEl.textContent = '0';
+      calculateBasketSummaryEstimate();
+      return;
+    }
+
+    if (emptyState) emptyState.style.display = 'none';
+    if (tableContainer) tableContainer.style.display = 'block';
+    if (totalLegsEl) totalLegsEl.textContent = String(basketItems.length);
+
+    if (tbody) {
+      tbody.innerHTML = basketItems.map(item => {
+        const totalQty = (parseInt(item.lots, 10) || 1) * (parseInt(item.lot, 10) || 1);
+        const refPrice = item.orderType === 'LIMIT' ? (parseFloat(item.price) || item.ltp || 0) : (item.ltp || 0);
+        const legMargin = item.side === 'BUY'
+          ? (totalQty * refPrice + 20)
+          : (totalQty * refPrice * 0.15 + 20);
+
+        return `
+          <tr id="basketRow_${item.id}">
+            <td style="font-weight:700;">
+              <div>${item.symbol}</div>
+              <div style="font-size:10px; color:var(--muted); font-weight:normal;">${item.exchange} · 1 lot = ${item.lot} shares</div>
+            </td>
+            <td style="text-align:center;">
+              <div style="display:inline-flex; border-radius:4px; overflow:hidden; border:1px solid var(--line);">
+                <button type="button" class="btn btn-sm" style="padding:2px 8px; font-size:11px; font-weight:700; ${item.side === 'BUY' ? 'background:var(--gain-green); color:#FFF;' : 'background:#FFF; color:var(--muted);'}" onclick="updateBasketItemSide('${item.id}', 'BUY')">BUY</button>
+                <button type="button" class="btn btn-sm" style="padding:2px 8px; font-size:11px; font-weight:700; ${item.side === 'SELL' ? 'background:var(--loss-red); color:#FFF;' : 'background:#FFF; color:var(--muted);'}" onclick="updateBasketItemSide('${item.id}', 'SELL')">SELL</button>
+              </div>
+            </td>
+            <td style="text-align:center;">
+              <div style="display:inline-flex; align-items:center; gap:4px;">
+                <button type="button" class="btn btn-sm btn-outline" style="padding:1px 6px; font-size:12px;" onclick="updateBasketItemLots('${item.id}', -1)">-</button>
+                <input type="number" min="1" value="${item.lots}" style="width:42px; text-align:center; padding:3px 2px; font-size:12px; font-weight:700;" onchange="onBasketLotsInput('${item.id}', this.value)" />
+                <button type="button" class="btn btn-sm btn-outline" style="padding:1px 6px; font-size:12px;" onclick="updateBasketItemLots('${item.id}', 1)">+</button>
+              </div>
+              <div style="font-size:10px; color:var(--muted); margin-top:2px;">= ${totalQty} qty</div>
+            </td>
+            <td style="text-align:center;">
+              <select style="font-size:11px; padding:3px 5px;" onchange="updateBasketItemProduct('${item.id}', this.value)">
+                <option value="INTRADAY" ${item.product === 'INTRADAY' ? 'selected' : ''}>INTRADAY</option>
+                <option value="TILL EXPIRY" ${item.product === 'TILL EXPIRY' ? 'selected' : ''}>TILL EXPIRY</option>
+              </select>
+            </td>
+            <td style="text-align:center;">
+              <select style="font-size:11px; padding:3px 5px;" onchange="updateBasketItemOrderType('${item.id}', this.value)">
+                <option value="MARKET" ${item.orderType === 'MARKET' ? 'selected' : ''}>MARKET</option>
+                <option value="LIMIT" ${item.orderType === 'LIMIT' ? 'selected' : ''}>LIMIT</option>
+              </select>
+            </td>
+            <td style="text-align:right;">
+              <span class="basket-ltp-val" id="basketLtp_${item.id}">₹${fmt(item.ltp, 2)}</span>
+            </td>
+            <td style="text-align:right;">
+              ${item.orderType === 'LIMIT'
+                ? `<input type="number" step="0.05" style="width:75px; text-align:right; padding:3px 5px; font-size:12px;" value="${(item.price || item.ltp || 0).toFixed(2)}" onchange="updateBasketItemPrice('${item.id}', this.value)" />`
+                : `<span style="font-size:11px; color:var(--muted); font-style:italic;">At Market LTP</span>`
+              }
+            </td>
+            <td style="text-align:right; font-weight:700; color:var(--brand-blue);" id="basketEstLeg_${item.id}">
+              ₹${fmt(legMargin, 2)}
+            </td>
+            <td style="text-align:center;">
+              <button type="button" class="btn btn-sm" style="color:var(--loss-red); background:transparent; border:none; font-size:14px; cursor:pointer;" onclick="removeBasketItem('${item.id}')" title="Remove leg">🗑</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    calculateBasketSummaryEstimate();
+  }
+
+  function calculateBasketSummaryEstimate() {
+    if (!basketItems || basketItems.length === 0) {
+      if ($('basketEstRequiredCapital')) $('basketEstRequiredCapital').textContent = '₹0.00';
+      if ($('floatBasketEst')) $('floatBasketEst').textContent = 'Est: ₹0.00';
+      if ($('basketFundsStatus')) {
+        $('basketFundsStatus').className = 'margin-banner ok';
+        $('basketFundsStatus').textContent = 'Basket Empty';
+      }
+      return;
+    }
+
+    let totalEst = 0;
+    basketItems.forEach(item => {
+      const legQty = (parseInt(item.lots, 10) || 1) * (parseInt(item.lot, 10) || 1);
+      const refPrice = item.orderType === 'LIMIT' ? (parseFloat(item.price) || item.ltp || 0) : (item.ltp || 0);
+      const legMargin = item.side === 'BUY'
+        ? (legQty * refPrice + 20)
+        : (legQty * refPrice * 0.15 + 20);
+      totalEst += legMargin;
+    });
+
+    const avail = rawFunds?.availableBalance || 0;
+    if ($('basketEstRequiredCapital')) $('basketEstRequiredCapital').textContent = `₹${fmt(totalEst, 2)}`;
+    if ($('basketAvailCash')) $('basketAvailCash').textContent = `₹${fmt(avail, 2)}`;
+    if ($('floatBasketEst')) $('floatBasketEst').textContent = `Est: ₹${fmt(totalEst, 0)}`;
+
+    const statusEl = $('basketFundsStatus');
+    if (statusEl) {
+      if (avail >= totalEst) {
+        statusEl.className = 'margin-banner ok';
+        statusEl.textContent = '✓ Margin Available · Ready to Execute';
+      } else {
+        statusEl.className = 'margin-banner warn';
+        statusEl.textContent = `⚠ Insufficient Funds (Short by ₹${fmt(totalEst - avail, 2)})`;
+      }
+    }
+  }
+
+  function updateBasketContinuousLtp(ticksMap, rows) {
+    if (!basketItems || basketItems.length === 0) return;
+
+    let hasPriceChange = false;
+
+    basketItems.forEach(item => {
+      let latestLtp = null;
+      let tickData = null;
+
+      if (ticksMap) {
+        tickData = ticksMap[item.token] || ticksMap[`${item.exchange}:${item.token}`];
+        if (tickData && typeof tickData === 'object' && tickData.ltp != null && tickData.ltp > 0) {
+          latestLtp = Number(tickData.ltp);
+        } else if (typeof tickData === 'number' && tickData > 0) {
+          latestLtp = tickData;
+        }
+      }
+
+      if (latestLtp == null && Array.isArray(rows)) {
+        for (const r of rows) {
+          if (r.ce && String(r.ce.token) === item.token && r.ce.ltp != null) {
+            latestLtp = Number(r.ce.ltp);
+            break;
+          }
+          if (r.pe && String(r.pe.token) === item.token && r.pe.ltp != null) {
+            latestLtp = Number(r.pe.ltp);
+            break;
+          }
+        }
+      }
+
+      if (latestLtp != null && latestLtp > 0) {
+        const oldLtp = item.ltp || 0;
+        if (oldLtp !== latestLtp) {
+          hasPriceChange = true;
+          item.lastLtp = oldLtp;
+          item.ltp = latestLtp;
+
+          if (item.orderType === 'MARKET') {
+            item.price = latestLtp;
+          }
+
+          const ltpEl = $(`basketLtp_${item.id}`);
+          if (ltpEl) {
+            ltpEl.textContent = `₹${fmt(latestLtp, 2)}`;
+            const flashClass = latestLtp > oldLtp ? 'price-flash-up' : 'price-flash-down';
+            ltpEl.classList.remove('price-flash-up', 'price-flash-down');
+            void ltpEl.offsetWidth;
+            ltpEl.classList.add(flashClass);
+            setTimeout(() => {
+              if (ltpEl) ltpEl.classList.remove(flashClass);
+            }, 650);
+          }
+
+          const estEl = $(`basketEstLeg_${item.id}`);
+          if (estEl) {
+            const legQty = (parseInt(item.lots, 10) || 1) * (parseInt(item.lot, 10) || 1);
+            const refPrice = item.orderType === 'LIMIT' ? (parseFloat(item.price) || latestLtp) : latestLtp;
+            const legMargin = item.side === 'BUY'
+              ? (legQty * refPrice + 20)
+              : (legQty * refPrice * 0.15 + 20);
+            estEl.textContent = `₹${fmt(legMargin, 2)}`;
+          }
+        }
+      }
+    });
+
+    if (hasPriceChange) {
+      calculateBasketSummaryEstimate();
+    }
+  }
+
+  async function executeBasketOrders() {
+    if (!basketItems || basketItems.length === 0) {
+      showToast('Basket Cart is empty', 'error');
+      return;
+    }
+
+    const btn = $('btnExecuteBasket');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = `⏳ Executing ${basketItems.length} legs...`;
+    }
+
+    try {
+      const itemsPayload = basketItems.map(item => ({
+        symbol: item.symbol,
+        token: item.token,
+        exchange: item.exchange,
+        side: item.side,
+        lots: parseInt(item.lots, 10) || 1,
+        lot: parseInt(item.lot, 10) || 1,
+        qty: (parseInt(item.lots, 10) || 1) * (parseInt(item.lot, 10) || 1),
+        product: item.product,
+        orderType: item.orderType,
+        price: item.orderType === 'LIMIT' ? parseFloat(item.price) : (item.ltp || null),
+      }));
+
+      const res = await fetch('/api/orders/basket', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: itemsPayload }),
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        showToast(`⚡ All ${data.executedCount} basket orders executed successfully!`, 'success');
+        basketItems = [];
+        saveBasket();
+        renderBasketTable();
+        closeBasketModal();
+        if (data.funds) renderFunds(data.funds);
+        if (data.positions) {
+          rawPositions = data.positions;
+          renderPositions();
+        }
+        fetchOrders();
+      } else {
+        const errMsg = data.error || (data.errors && data.errors.map(e => `${e.symbol}: ${e.error}`).join('; ')) || 'Basket execution failed';
+        alert('Basket Order Execution Report:\n' + errMsg);
+        if (data.executedCount > 0) {
+          const executedIndices = (data.results || []).map(r => r.itemIndex);
+          basketItems = basketItems.filter((_, idx) => !executedIndices.includes(idx));
+          saveBasket();
+          renderBasketTable();
+          fetchOrders();
+        }
+      }
+    } catch (err) {
+      alert('Network or Server Error during Basket execution: ' + err.message);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '⚡ Execute Basket (Buy / Sell All at Once)';
+      }
+    }
+  }
+
+  // 8. Global Underlying Search Engine (Phase 1)
+  let searchFilter = 'ALL';
+  let userFavourites = new Set();
+  let userRecents = [];
+  let searchDebounceTimer = null;
+  let currentSearchResults = [];
+
+  async function openSearchModal() {
+    $('searchModalOverlay').classList.add('active');
+    $('globalSearchInput').value = '';
+    $('globalSearchInput').focus();
+    searchFilter = 'ALL';
+    updateFilterPillUI();
+    await loadFavouritesAndRecents();
+    await performSearch('');
+  }
+
+  function closeSearchModal() {
+    $('searchModalOverlay').classList.remove('active');
+  }
+
+  function onSearchOverlayClick(e) {
+    if (e.target.id === 'searchModalOverlay') closeSearchModal();
+  }
+
+  function updateFilterPillUI() {
+    ['filterAll', 'filterFav', 'filterIndex', 'filterStock'].forEach((id) => {
+      if ($(id)) $(id).classList.remove('active');
+    });
+    if (searchFilter === 'ALL' && $('filterAll')) $('filterAll').classList.add('active');
+    if (searchFilter === 'FAV' && $('filterFav')) $('filterFav').classList.add('active');
+    if (searchFilter === 'INDEX' && $('filterIndex')) $('filterIndex').classList.add('active');
+    if (searchFilter === 'STOCK' && $('filterStock')) $('filterStock').classList.add('active');
+  }
+
+  function setSearchFilter(filter, el) {
+    searchFilter = filter;
+    updateFilterPillUI();
+    performSearch($('globalSearchInput').value);
+  }
+
+  async function loadFavouritesAndRecents() {
+    try {
+      const [favRes, recRes] = await Promise.all([
+        fetch('/api/favourites'),
+        fetch('/api/recents'),
+      ]);
+      const favData = await favRes.json();
+      const recData = await recRes.json();
+
+      userFavourites = new Set((favData.favourites || []).map((f) => f.key));
+      userRecents = recData.recents || [];
+
+      // Render quick fav pills
+      const qRow = $('quickFavsRow');
+      if (qRow) {
+        qRow.innerHTML = (favData.favourites || []).slice(0, 5).map((f) => `
+          <span class="filter-pill" onclick="selectSearchedUnderlying('${f.key}')" title="Open ${f.displayName}">
+            ⭐ ${f.key}
+          </span>
+        `).join('');
+      }
+    } catch (_) {}
+  }
+
+  async function performSearch(query) {
+    const container = $('searchResultsContainer');
+    try {
+      const res = await fetch(`/api/underlyings?q=${encodeURIComponent(query)}&limit=30`);
+      const data = await res.json();
+      let results = data.results || [];
+
+      // Apply client-side category filter
+      if (searchFilter === 'FAV') {
+        results = results.filter((r) => userFavourites.has(r.key));
+      } else if (searchFilter === 'INDEX') {
+        results = results.filter((r) => r.type === 'INDEX');
+      } else if (searchFilter === 'STOCK') {
+        results = results.filter((r) => r.type === 'STOCK');
+      }
+
+      currentSearchResults = results;
+
+      if (results.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center; padding:32px 16px; color:var(--muted);">
+            <div style="font-size:24px; margin-bottom:8px;">🔍</div>
+            <div style="font-weight:600;">No matching F&amp;O underlyings found</div>
+            <div style="font-size:11px; margin-top:4px;">Try searching by stock symbol (e.g. RELIANCE, KOTAK) or index name.</div>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '';
+
+      // If query is empty, show Recent Searches section if available
+      if (!query && userRecents.length > 0 && searchFilter === 'ALL') {
+        html += `<div class="search-section-title">🕒 Recent Searches</div>`;
+        userRecents.slice(0, 4).forEach((r) => {
+          html += renderSearchResultItem(r);
+        });
+        html += `<div class="search-section-title">⭐ Favourites &amp; All Underlyings</div>`;
+      }
+
+      results.forEach((r) => {
+        html += renderSearchResultItem(r);
+      });
+
+      container.innerHTML = html;
+    } catch (err) {
+      container.innerHTML = `<div style="padding:16px; color:var(--loss-red);">Search error: ${err.message}</div>`;
+    }
+  }
+
+  function renderSearchResultItem(r) {
+    const isFav = userFavourites.has(r.key);
+    const badgeClass = r.type === 'INDEX' ? 'badge-inst-index' : 'badge-inst-stock';
+    const tradableBadge = r.tradable
+      ? `<span style="color:var(--gain-green); font-size:10px; font-weight:700;">● Tradable</span>`
+      : `<span style="color:var(--loss-red); font-size:10px; font-weight:700;">● No Spot</span>`;
+
+    return `
+      <div class="search-result-item" onclick="selectSearchedUnderlying('${r.key}')">
+        <div class="search-item-left">
+          <button class="fav-star-btn ${isFav ? 'active' : ''}" onclick="toggleFavourite('${r.key}', event)" title="${isFav ? 'Remove from Favourites' : 'Add to Favourites'}">
+            ★
+          </button>
+          <div>
+            <div class="search-item-key">
+              ${r.key}
+              <span class="${badgeClass}">${r.type}</span>
+            </div>
+            <div class="search-item-name">${r.displayName !== r.key ? r.displayName : ''}</div>
+          </div>
+        </div>
+        <div class="search-item-right">
+          <div style="text-align:right;">
+            <div style="font-size:11px; font-family:var(--font-mono); font-weight:600;">Lot: ${r.currentLotSize}</div>
+            <div style="font-size:10px; color:var(--muted); font-family:var(--font-mono);">Exp: ${r.nearestExpiry || '–'}</div>
+          </div>
+          <div>${tradableBadge}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function toggleFavourite(key, e) {
+    e.stopPropagation();
+    const isFav = userFavourites.has(key);
+    const method = isFav ? 'DELETE' : 'POST';
+    const url = isFav ? `/api/favourites/${key}` : '/api/favourites';
+    const body = isFav ? null : JSON.stringify({ key });
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+      const data = await res.json();
+      if (data.success) {
+        if (isFav) userFavourites.delete(key);
+        else userFavourites.add(key);
+        loadFavouritesAndRecents();
+        performSearch($('globalSearchInput').value);
+      }
+    } catch (_) {}
+  }
+
+  async function selectSearchedUnderlying(key) {
+    if (!key) return;
+    key = key.toUpperCase();
+    closeSearchModal();
+
+    // Record recent search
+    fetch('/api/recents', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key }),
+    }).catch(() => {});
+
+    showToast(`Loading option chain for ${key}...`, 'info');
+
+    currentIndex = key;
+    localStorage.setItem('lastSelectedIndex', key);
+
+    // Update active tab buttons visual
+    document.querySelectorAll('.index-tab').forEach((b) => b.classList.remove('active'));
+    let tabBtn = $(`tab${key}`);
+    if (tabBtn) {
+      tabBtn.classList.add('active');
+    } else if ($('customStockTabWrap')) {
+      $('customStockTabWrap').innerHTML = `<button type="button" class="index-tab active" id="tab${key}" onclick="selectIndex('${key}')">${key}</button>`;
+    }
+
+    // Update spot index label
+    const displayNames = { BANKNIFTY: 'BANKNIFTY Spot', NIFTY: 'NIFTY 50 Spot', SENSEX: 'SENSEX Spot' };
+    $('spotIndexLabel').textContent = displayNames[key] || `${key} Spot`;
+
+    // Fetch expiries for this underlying
+    try {
+      const res = await fetch(`/api/expiries?index=${encodeURIComponent(key)}`);
+      const exps = await res.json();
+      if (Array.isArray(exps) && exps.length) {
+        allExpiries[key] = exps;
+        fillExpiries(exps);
+        selectedExpiry = exps[0];
+      }
+    } catch (_) {}
+
+    // Send select message over WebSocket
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'select', underlying: key, index: key, expiry: selectedExpiry || null }));
+    }
+    if ($('strangleBtnUnderlyingLabel')) $('strangleBtnUnderlyingLabel').textContent = key;
+
+    // Update live candlestick chart if open
+    if (isChartOpen) {
+      updateChartIframe(key);
+    }
+  }
+
+  // --- 1-Click Launch Strangle Modal Logic ---
+  let modalStrangleLotSize = 30;
+
+  function openLaunchStrangleModal() {
+    if (!lastChainData || !lastChainData.rows || !lastChainData.rows.length) {
+      showToast('Waiting for live market data before launching strategy...', 'warn');
+      return;
+    }
+
+    const underKey = lastChainData.underlying || lastChainData.index || currentIndex;
+    const curSpot = lastChainData.spot || 0;
+    const curExp = selectedExpiry || lastChainData.expiry || 'Nearest';
+    modalStrangleLotSize = lastChainData.lotSize || 30;
+
+    $('modalStrangleUnderlying').textContent = underKey;
+    $('modalStrangleSpot').textContent = curSpot ? `₹${fmt(curSpot, 2)}` : 'Waiting for tick';
+    $('modalStrangleExpiry').textContent = curExp;
+    $('modalStrangleLotSize').textContent = `${modalStrangleLotSize} shares / lot`;
+
+    // Find listed CE strike (next above spot) and PE strike (next below spot)
+    const rows = [...lastChainData.rows].sort((a, b) => a.strike - b.strike);
+    let peRow = null;
+    let ceRow = null;
+
+    for (let i = rows.length - 1; i >= 0; i--) {
+      if (rows[i].strike <= curSpot) {
+        peRow = rows[i];
+        break;
+      }
+    }
+    if (!peRow) peRow = rows[0];
+
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i].strike > curSpot) {
+        ceRow = rows[i];
+        break;
+      }
+    }
+    if (!ceRow) ceRow = rows[rows.length - 1];
+
+    $('modalStrangleCeStrike').textContent = `${fmt(ceRow.strike)} CE`;
+    $('modalStranglePeStrike').textContent = `${fmt(peRow.strike)} PE`;
+
+    const ceLtp = ceRow.ce?.ltp != null ? `₹${fmt(ceRow.ce.ltp, 2)}` : 'Live Ask';
+    const peLtp = peRow.pe?.ltp != null ? `₹${fmt(peRow.pe.ltp, 2)}` : 'Live Ask';
+    $('modalStrangleCeDetails').textContent = `Order: BUY @ ${ceLtp}`;
+    $('modalStranglePeDetails').textContent = `Order: BUY @ ${peLtp}`;
+
+    updateModalStrangleQty();
+    $('launchStrangleOverlay').classList.add('active');
+  }
+
+  function closeLaunchStrangleModal() {
+    $('launchStrangleOverlay').classList.remove('active');
+  }
+
+  function onStrangleOverlayClick(e) {
+    if (e.target.id === 'launchStrangleOverlay') closeLaunchStrangleModal();
+  }
+
+  function updateModalStrangleQty() {
+    const lots = Math.max(1, parseInt($('modalStrangleLots').value, 10) || 1);
+    const totalQty = lots * modalStrangleLotSize;
+    $('modalStrangleTotalQty').textContent = `${fmt(totalQty)} shares`;
+  }
+
+  async function executeModalStrangle() {
+    const btn = $('btnExecuteStrangleAction');
+    btn.disabled = true;
+    btn.textContent = 'Executing...';
+
+    const underKey = lastChainData?.underlying || lastChainData?.index || currentIndex;
+    const curExp = selectedExpiry || lastChainData?.expiry || null;
+    const lots = Math.max(1, parseInt($('modalStrangleLots').value, 10) || 1);
+
+    const payload = {
+      underlying: underKey,
+      expiry: curExp,
+      lots,
+      tp_mode: $('modalStrangleTpMode').value,
+      tp_value: Number($('modalStrangleTpValue').value),
+      sl_mode: $('modalStrangleSlMode').value,
+      sl_value: Number($('modalStrangleSlValue').value),
+      profit_lock_enabled: $('modalStrangleLockEnabled').checked,
+      lock_trigger_profit: Number($('modalStrangleLockHit').value),
+      lock_stop_profit: Number($('modalStrangleLockAt').value),
+      trailing_stop_enabled: $('modalStrangleTrailEnabled').checked,
+      trail_trigger_profit: Number($('modalStrangleTrailHit').value),
+      trail_distance: Number($('modalStrangleTrailDist').value),
+    };
+
+    try {
+      const res = await fetch('/api/strategies/trigger', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.success) {
+        closeLaunchStrangleModal();
+        showToast(`⚡ Strangle entered for ${underKey}! Trade ID: ${data.trade.trade_id}. Tracking live on /strategy.`, 'success');
+      } else {
+        alert('Strangle Entry Error: ' + data.error);
+      }
+    } catch (err) {
+      alert('Strategy Execution Failed: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '▶ Execute PAPER Strangle';
+    }
+  }
+
+  // --- Live Technical Candlestick Chart Integration ---
+  let isChartOpen = false;
+  let currentChartInterval = '5';
+  let activeChartContract = null;
+
+  function toggleStockChart() {
+    isChartOpen = !isChartOpen;
+    const container = $('chartSectionContainer');
+    const btnText = $('chartToggleText');
+    const btnIcon = $('chartToggleIcon');
+    if (isChartOpen) {
+      container.style.display = 'block';
+      if (btnText) btnText.textContent = 'Hide Chart';
+      if (btnIcon) btnIcon.textContent = '✕';
+      updateChartIframe(currentIndex);
+    } else {
+      container.style.display = 'none';
+      if (btnText) btnText.textContent = 'View Chart';
+      if (btnIcon) btnIcon.textContent = '📈';
+    }
+  }
+
+  function setChartInterval(interval, btn) {
+    currentChartInterval = interval;
+    if (btn && $('chartIntervalBtns')) {
+      $('chartIntervalBtns').querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    updateChartIframe(currentIndex);
+  }
+
+  function updateChartIframe(symbol) {
+    const rawSym = (symbol || currentIndex || 'BANKNIFTY').toUpperCase();
+    const exch = rawSym === 'SENSEX' || rawSym === 'BANKEX' ? 'BSE' : 'NSE';
+    const tvSymbol = `${exch}:${rawSym}`;
+    if ($('chartSymbolTitle')) $('chartSymbolTitle').textContent = `${tvSymbol}`;
+    const iframe = $('tvChartIframe');
+    if (iframe) {
+      const src = `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSymbol)}&interval=${currentChartInterval}&theme=light&style=1&timezone=Asia%2FKolkata&locale=en`;
+      if (iframe.src !== src) {
+        iframe.src = src;
+      }
+    }
+  }
+
+  function openContractChartModal(contract) {
+    if (!contract) return;
+    activeChartContract = contract;
+    $('modalContractTitle').textContent = `${contract.symbol} (${contract.type})`;
+    $('modalContractSub').textContent = `${contract.underlying} · Expiry: ${contract.expiry} · Strike: ₹${fmt(contract.strike)}`;
+    $('modalContractLtp').textContent = contract.ltp != null ? `₹${fmt(contract.ltp, 2)}` : '–';
+    $('modalContractBidAsk').textContent = `${contract.bid != null ? '₹' + fmt(contract.bid, 2) : '–'} / ${contract.ask != null ? '₹' + fmt(contract.ask, 2) : '–'}`;
+    $('modalContractOi').textContent = contract.oi ? `${fmt(contract.oi)} (${contract.oiChange >= 0 ? '+' : ''}${fmt(contract.oiChange)})` : '–';
+    $('modalContractVol').textContent = contract.volume ? fmt(contract.volume) : '–';
+    $('modalContractLot').textContent = `${contract.lot || 1} shares`;
+
+    // Calculate moneyness against current spot
+    const curSpot = lastChainData?.spot || 0;
+    if (curSpot > 0) {
+      $('modalUnderlyingSpotStatus').textContent = `Spot: ₹${fmt(curSpot, 2)}`;
+      let status = 'ATM';
+      let color = 'var(--ink)';
+      if (contract.type === 'CE') {
+        status = contract.strike < curSpot ? 'ITM (In-the-Money)' : contract.strike > curSpot ? 'OTM (Out-of-the-Money)' : 'ATM (At-the-Money)';
+        color = contract.strike < curSpot ? 'var(--gain-green)' : 'var(--muted)';
+      } else {
+        status = contract.strike > curSpot ? 'ITM (In-the-Money)' : contract.strike < curSpot ? 'OTM (Out-of-the-Money)' : 'ATM (At-the-Money)';
+        color = contract.strike > curSpot ? 'var(--gain-green)' : 'var(--muted)';
+      }
+      $('modalContractMoneyness').innerHTML = `<span style="color:${color};">${status}</span> · Strike: ₹${fmt(contract.strike)}`;
+    } else {
+      $('modalUnderlyingSpotStatus').textContent = `Strike: ₹${fmt(contract.strike)}`;
+      $('modalContractMoneyness').textContent = `Contract: ${contract.symbol}`;
+    }
+
+    // Set TradingView Underlying chart for context
+    const under = (contract.underlying || currentIndex || 'BANKNIFTY').toUpperCase();
+    const exch = under === 'SENSEX' || under === 'BANKEX' ? 'BSE' : 'NSE';
+    const tvSymbol = `${exch}:${under}`;
+    const modalIframe = $('modalTvChartIframe');
+    if (modalIframe) {
+      modalIframe.src = `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSymbol)}&interval=5&theme=light&style=1&timezone=Asia%2FKolkata&locale=en`;
+    }
+
+    $('modalContractBuyBtn').onclick = () => {
+      closeContractChartModal();
+      onTradeClick('BUY', contract);
+    };
+    $('modalContractSellBtn').onclick = () => {
+      closeContractChartModal();
+      onTradeClick('SELL', contract);
+    };
+
+    $('contractChartModal').classList.add('open');
+  }
+
+  function closeContractChartModal() {
+    $('contractChartModal').classList.remove('open');
+    const modalIframe = $('modalTvChartIframe');
+    if (modalIframe) modalIframe.src = 'about:blank';
+  }
+
+  // Keyboard shortcut listener: Press "/" to search, "Escape" to close
+  window.addEventListener('keydown', (e) => {
+    // If pressing "/" outside input/textarea
+    if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+      openSearchModal();
+    } else if (e.key === 'Escape') {
+      closeSearchModal();
+    }
+  });
+
+  // Debounced input search
+  $('globalSearchInput').addEventListener('input', (e) => {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      performSearch(e.target.value);
+    }, 80);
+  });
+
+  // Initialize auth and connect on start
+  checkAuth();
+  connect();
+  updateBasketBadge();
+</script>
+</body>
+</html>

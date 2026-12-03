@@ -1,0 +1,1072 @@
+<!-- BankNifty Algo Trader UI Prototype & Design System Viewer -->
+<!-- Served directly for browser inspection at http://localhost:3000/design.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BankNifty Algo Trader — UI Design Artboards &amp; System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-paper: #F4F6F8;
+    --panel: #FFFFFF;
+    --ink: #14202B;
+    --muted: #566675;
+    --line: #DCE3EA;
+    --row-hover: #EEF2F6;
+    
+    --gain-green: #0B7A4B;
+    --gain-tint: #E3F4EA;
+    --loss-red: #C23B22;
+    --loss-tint: #FBE7E2;
+    
+    --brand-blue: #1D4ED8;
+    --brand-tint: #EFF6FF;
+    
+    --warning-amber: #A15C00;
+    --warning-tint: #FFF1D6;
+
+    --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #E8ECEF;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Presentation Viewer Chrome */
+  .viewer-bar {
+    position: sticky; top: 0; z-index: 999;
+    background: #0F172A; color: #F8FAFC;
+    padding: 10px 20px; display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+  }
+  .viewer-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .viewer-badge {
+    background: #334155; color: #94A3B8; font-size: 11px; padding: 2px 8px; border-radius: 4px; font-family: var(--font-mono);
+  }
+  .viewer-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .viewer-btn {
+    background: #1E293B; color: #CBD5E1; border: 1px solid #334155;
+    padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 500; cursor: pointer;
+    font-family: var(--font-sans); transition: all 0.15s ease;
+  }
+  .viewer-btn:hover { background: #334155; color: #FFF; }
+  .viewer-btn.active { background: var(--brand-blue); border-color: var(--brand-blue); color: #FFF; font-weight: 600; }
+  .viewer-btn.phone-btn { border-color: #475569; }
+
+  /* Artboard Canvas Container */
+  .artboard-canvas {
+    padding: 30px; display: flex; justify-content: center; align-items: flex-start; min-height: calc(100vh - 60px);
+  }
+  .artboard {
+    display: none; background: var(--bg-paper); box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    border: 1px solid #CBD5E1; border-radius: 4px; overflow: hidden;
+  }
+  .artboard.active { display: block; }
+  
+  /* Desktop Artboard 1440px */
+  .artboard.desktop { width: 1440px; min-height: 900px; }
+  
+  /* Phone Artboard 390px */
+  .artboard.phone {
+    width: 390px; min-height: 844px; border-radius: 36px; border: 8px solid #1E293B;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.2); position: relative;
+  }
+  .phone-notch {
+    width: 140px; height: 24px; background: #1E293B; border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px; margin: 0 auto;
+  }
+
+  /* --- APP SHELL STYLES --- */
+  
+  /* Top Ticker Strip (32px) */
+  .ticker-strip {
+    height: 32px; background: #0F172A; color: #CBD5E1; font-family: var(--font-mono);
+    font-size: 11px; display: flex; align-items: center; padding: 0 16px; border-bottom: 1px solid #1E293B;
+    justify-content: space-between; overflow: hidden;
+  }
+  .ticker-items { display: flex; align-items: center; gap: 24px; }
+  .ticker-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .ticker-name { color: #94A3B8; font-weight: 500; }
+  .ticker-val { color: #F8FAFC; font-weight: 600; }
+  .ticker-change.up { color: #4ADE80; }
+  .ticker-change.down { color: #F87171; }
+  .ticker-controls { display: flex; align-items: center; gap: 8px; color: #64748B; font-size: 11px; }
+
+  /* Header (48px) */
+  .app-header {
+    height: 48px; background: var(--panel); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+  }
+  .app-header.live-mode { border-bottom: 2px solid var(--loss-red); }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .brand-logo { font-size: 14px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+  .brand-icon { width: 18px; height: 18px; background: var(--brand-blue); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #FFF; font-size: 10px; font-weight: 700; }
+  
+  .market-status-chip {
+    font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 4px;
+    background: var(--gain-tint); color: var(--gain-green); display: flex; align-items: center; gap: 5px;
+  }
+  .feed-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gain-green); }
+  
+  .header-center { display: flex; align-items: center; gap: 16px; }
+  .header-funds-summary {
+    display: flex; align-items: baseline; gap: 12px; font-family: var(--font-mono); font-size: 12px;
+  }
+  .funds-label { color: var(--muted); font-family: var(--font-sans); font-size: 11px; }
+
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  
+  /* Mode Badges */
+  .badge-mode {
+    font-size: 11px; font-weight: 700; font-family: var(--font-mono); letter-spacing: 0.5px;
+    padding: 3px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .badge-paper { background: var(--warning-tint); color: var(--warning-amber); border: 1px solid #FCD34D; }
+  .badge-live { background: var(--loss-red); color: #FFFFFF; font-weight: 700; }
+
+  /* Layout Structure */
+  .app-body { display: flex; height: calc(100% - 80px); min-height: 820px; }
+  
+  /* Left Nav (200px or collapsed 56px) */
+  .left-nav {
+    width: 200px; background: var(--panel); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; justify-content: space-between; padding: 12px 0;
+  }
+  .nav-group { display: flex; flex-direction: column; gap: 2px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 16px; color: var(--muted);
+    font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; border-left: 3px solid transparent;
+  }
+  .nav-item:hover { background: var(--row-hover); color: var(--ink); }
+  .nav-item.active {
+    background: var(--brand-tint); color: var(--brand-blue); font-weight: 600; border-left-color: var(--brand-blue);
+  }
+  .nav-icon { width: 16px; height: 16px; stroke-width: 2; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .nav-footer { padding: 12px 16px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+
+  /* Main Workspace */
+  .workspace {
+    flex: 1; overflow-y: auto; background: var(--bg-paper); padding: 16px 20px; display: flex; flex-direction: column; gap: 16px;
+  }
+
+  /* Drawer (Order ticket) */
+  .drawer {
+    width: 360px; background: var(--panel); border-left: 1px solid var(--line);
+    display: flex; flex-direction: column; height: 100%; box-shadow: -4px 0 16px rgba(0,0,0,0.04);
+  }
+  .drawer-hdr {
+    padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; justify-content: space-between;
+  }
+  .drawer-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; flex: 1; }
+  .drawer-footer { padding: 14px 18px; border-top: 1px solid var(--line); background: var(--bg-paper); }
+
+  /* Common UI Elements */
+  .panel-card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden;
+  }
+  .panel-header {
+    padding: 10px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+  
+  /* Tabular Numerics */
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+  .gain { color: var(--gain-green); font-weight: 600; }
+  .loss { color: var(--loss-red); font-weight: 600; }
+  
+  /* Buttons */
+  .btn {
+    font-family: var(--font-sans); font-size: 13px; font-weight: 600; padding: 7px 14px;
+    border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center; gap: 6px; line-height: 1.2;
+  }
+  .btn-primary { background: var(--brand-blue); color: #FFFFFF; }
+  .btn-primary:hover { background: #1740B8; }
+  .btn-danger { background: var(--loss-red); color: #FFFFFF; }
+  .btn-danger-outline { background: #FFF; color: var(--loss-red); border-color: #F87171; }
+  .btn-outline { background: var(--panel); color: var(--ink); border-color: var(--line); font-weight: 500; }
+  .btn-sm { font-size: 11px; padding: 4px 8px; }
+
+  /* Form controls */
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
+  .form-input {
+    font-family: var(--font-mono); font-size: 13px; padding: 7px 10px; border: 1px solid var(--line);
+    border-radius: var(--radius-sm); background: var(--panel); color: var(--ink);
+  }
+  .form-select {
+    font-family: var(--font-sans); font-size: 12px; padding: 6px 10px; border: 1px solid var(--line);
+    border-radius: var(--radius-sm); background: var(--panel); color: var(--ink); cursor: pointer;
+  }
+  .segmented {
+    display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-paper); padding: 2px;
+    border-radius: var(--radius-sm); border: 1px solid var(--line);
+  }
+  .segmented-btn {
+    font-size: 12px; font-weight: 600; padding: 6px; text-align: center; border-radius: 4px;
+    cursor: pointer; border: none; background: transparent; color: var(--muted);
+  }
+  .segmented-btn.active-buy { background: var(--gain-green); color: #FFF; }
+  .segmented-btn.active-sell { background: var(--loss-red); color: #FFF; }
+  .segmented-btn.active-opt { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+
+  /* Option Chain Table Styling */
+  .chain-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .chain-table th {
+    background: #F8FAFC; color: var(--muted); font-weight: 600; font-size: 11px; padding: 8px 10px;
+    border-bottom: 2px solid var(--line); text-align: right; user-select: none;
+  }
+  .chain-table th.center { text-align: center; }
+  .chain-table td {
+    padding: 7px 10px; border-bottom: 1px solid var(--line); height: 36px;
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  }
+  .chain-table tr:hover td { background: var(--row-hover); }
+  .chain-table td.strike-cell {
+    background: #F8FAFC; font-weight: 700; text-align: center; color: var(--ink);
+    border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+  }
+  .chain-table tr.atm-row td { background: var(--warning-tint); }
+  .chain-table tr.atm-row td.strike-cell { background: #FDE68A; color: #78350F; font-weight: 800; }
+  .chain-table td.itm-cell { background: #FAFDFB; }
+  
+  /* OI Bar representation */
+  .oi-bar-cell { position: relative; }
+  .oi-bar {
+    position: absolute; right: 0; top: 8px; bottom: 8px; background: rgba(29, 78, 216, 0.08); pointer-events: none; border-radius: 2px;
+  }
+  .oi-bar-pe {
+    position: absolute; left: 0; top: 8px; bottom: 8px; background: rgba(29, 78, 216, 0.08); pointer-events: none; border-radius: 2px;
+  }
+
+  /* Trade Hover Buttons */
+  .ltp-hover-wrap { position: relative; cursor: pointer; font-weight: 700; }
+  .ltp-actions {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center; gap: 4px;
+    background: var(--row-hover);
+  }
+  .ltp-hover-wrap:hover .ltp-actions { display: flex; }
+  .action-chip {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; color: #FFF; border: none; cursor: pointer;
+  }
+  .action-chip.b { background: var(--gain-green); }
+  .action-chip.s { background: var(--loss-red); }
+
+  /* Chart Paper Grid (SVG background) */
+  .chart-grid-bg {
+    background-color: var(--panel);
+    background-image: 
+      linear-gradient(to right, #EEF2F6 1px, transparent 1px),
+      linear-gradient(to bottom, #EEF2F6 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  /* Mobile App Shell (390px) */
+  .mobile-shell {
+    display: flex; flex-direction: column; height: 100%; background: var(--bg-paper);
+  }
+  .mobile-header {
+    height: 48px; background: var(--panel); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+  }
+  .mobile-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .mobile-nav {
+    height: 56px; background: var(--panel); border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-around;
+  }
+  .mobile-nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--muted);
+    font-weight: 500; cursor: pointer;
+  }
+  .mobile-nav-item.active { color: var(--brand-blue); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- Presentation Switcher Bar -->
+<div class="viewer-bar">
+  <div class="viewer-title">
+    <span>BankNifty Algo Trader</span>
+    <span class="viewer-badge">UI Design System &amp; Artboards</span>
+  </div>
+  <div class="viewer-nav">
+    <button class="viewer-btn active" onclick="showBoard('screen-chain')">1. Option Chain</button>
+    <button class="viewer-btn" onclick="showBoard('screen-ticket')">2. Order Ticket</button>
+    <button class="viewer-btn" onclick="showBoard('screen-positions')">3. Positions &amp; P&amp;L</button>
+    <button class="viewer-btn" onclick="showBoard('screen-stocks')">4. Stocks</button>
+    <button class="viewer-btn" onclick="showBoard('screen-algo')">5. Algo Builder</button>
+    <button class="viewer-btn" onclick="showBoard('screen-signals')">6. Signals Log</button>
+    <button class="viewer-btn" onclick="showBoard('screen-risk')">7. Risk Controls</button>
+    <button class="viewer-btn" onclick="showBoard('screen-settings')">8. Settings</button>
+    <button class="viewer-btn phone-btn" onclick="showBoard('screen-phone')">📱 Phone (390w)</button>
+    <button class="viewer-btn" onclick="showBoard('screen-system')" style="background:#0284C7; color:#FFF; font-weight:600;">🎨 Style Sheet</button>
+  </div>
+</div>
+
+<div class="artboard-canvas">
+
+  <!-- SCREEN 1: OPTION CHAIN -->
+  <div id="screen-chain" class="artboard desktop active">
+    <div class="ticker-strip">
+      <div class="ticker-items">
+        <div class="ticker-item"><span class="ticker-name">BANKNIFTY</span> <span class="ticker-val">51,840.50</span> <span class="ticker-change up">▲ +320.40 (+0.62%)</span></div>
+        <div class="ticker-item"><span class="ticker-name">NIFTY 50</span> <span class="ticker-val">24,180.20</span> <span class="ticker-change up">▲ +92.10 (+0.38%)</span></div>
+        <div class="ticker-item"><span class="ticker-name">SENSEX</span> <span class="ticker-val">79,420.10</span> <span class="ticker-change up">▲ +280.50 (+0.35%)</span></div>
+        <div class="ticker-item"><span class="ticker-name">HDFCBANK</span> <span class="ticker-val">1,742.00</span> <span class="ticker-change up">▲ +14.20 (+0.82%)</span></div>
+        <div class="ticker-item"><span class="ticker-name">ICICIBANK</span> <span class="ticker-val">1,284.50</span> <span class="ticker-change down">▼ -5.10 (-0.40%)</span></div>
+        <div class="ticker-item"><span class="ticker-name">SBIN</span> <span class="ticker-val">812.30</span> <span class="ticker-change up">▲ +4.60 (+0.57%)</span></div>
+      </div>
+      <div class="ticker-controls"><span>⏸ Static</span> · <span>NSE Cash &amp; F&amp;O</span></div>
+    </div>
+
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand-logo"><div class="brand-icon">BN</div> BankNifty Algo Trader</div>
+        <div class="market-status-chip"><span class="feed-dot"></span> Market Open · 11:24:18 IST</div>
+      </div>
+      <div class="header-center">
+        <div class="header-funds-summary">
+          <div><span class="funds-label">Avail. Cash:</span> <span class="gain">₹8,42,150.00</span></div>
+          <div><span class="funds-label">Used Margin:</span> <span class="num">₹1,57,850.00</span></div>
+          <div><span class="funds-label">Day P&amp;L:</span> <span class="gain">▲ +₹18,450.00 (+2.19%)</span></div>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="badge-mode badge-paper">● PAPER MODE</span>
+        <button class="btn btn-outline btn-sm" onclick="showBoard('screen-settings')">Settings</button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <nav class="left-nav">
+        <div class="nav-group">
+          <a class="nav-item active" onclick="showBoard('screen-chain')"><span class="nav-icon">📊</span> Option chain</a>
+          <a class="nav-item" onclick="showBoard('screen-stocks')"><span class="nav-icon">📈</span> Stocks</a>
+          <a class="nav-item" onclick="showBoard('screen-positions')"><span class="nav-icon">💼</span> Positions &amp; P&amp;L</a>
+          <a class="nav-item" onclick="showBoard('screen-algo')"><span class="nav-icon">⚡</span> Algo rules</a>
+          <a class="nav-item" onclick="showBoard('screen-signals')"><span class="nav-icon">🔔</span> Signals log</a>
+          <a class="nav-item" onclick="showBoard('screen-risk')"><span class="nav-icon">🛡️</span> Risk controls</a>
+          <a class="nav-item" onclick="showBoard('screen-settings')"><span class="nav-icon">⚙️</span> Settings</a>
+        </div>
+        <div class="nav-footer">
+          <div>SmartAPI: <strong style="color:var(--gain-green)">Connected</strong></div>
+          <div style="font-family:var(--font-mono); font-size:10px; margin-top:2px;">Ping: 24ms · 500ms Feed</div>
+        </div>
+      </nav>
+
+      <main class="workspace">
+        <div class="panel-card" style="padding: 12px 18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:baseline; gap:16px;">
+              <div>
+                <span style="font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase;">BANKNIFTY Spot</span>
+                <div style="font-size:28px; font-weight:700; font-family:var(--font-mono); line-height:1.1; color:var(--ink);">51,840.50</div>
+              </div>
+              <div style="font-size:14px; font-weight:600; font-family:var(--font-mono);" class="gain">▲ +320.40 (+0.62%)</div>
+              <svg width="120" height="32" viewBox="0 0 120 32" style="background:#FAFBFD; border:1px solid var(--line); border-radius:4px;">
+                <path d="M 0,26 L 20,24 L 40,28 L 60,18 L 80,12 L 100,14 L 120,6" fill="none" stroke="#0B7A4B" stroke-width="2"/>
+                <path d="M 0,26 L 20,24 L 40,28 L 60,18 L 80,12 L 100,14 L 120,6 L 120,32 L 0,32 Z" fill="rgba(11,122,75,0.08)"/>
+              </svg>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="form-group" style="flex-direction:row; align-items:center; gap:8px;">
+                <label class="form-label">Expiry</label>
+                <select class="form-select" style="font-weight:600;">
+                  <option selected>28 NOV 2026 (Weekly)</option>
+                  <option>05 DEC 2026</option>
+                  <option>31 DEC 2026 (Monthly)</option>
+                </select>
+              </div>
+              <div class="form-group" style="flex-direction:row; align-items:center; gap:8px;">
+                <label class="form-label">Strikes</label>
+                <select class="form-select">
+                  <option selected>± 12 strikes (25)</option>
+                  <option>± 16 strikes (33)</option>
+                  <option>± 20 strikes (41)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <table class="chain-table">
+            <thead>
+              <tr>
+                <th colspan="4" style="text-align:center; background:#EFF6FF; color:#1D4ED8; border-right:1px solid var(--line);">CALLS (CE)</th>
+                <th class="center" style="width:110px;">STRIKE</th>
+                <th colspan="4" style="text-align:center; background:#FFF1D6; color:#A15C00; border-left:1px solid var(--line);">PUTS (PE)</th>
+              </tr>
+              <tr>
+                <th style="width:90px;">OI (Lakh)</th>
+                <th style="width:85px;">OI Chg</th>
+                <th style="width:85px;">Volume</th>
+                <th style="width:95px; border-right:1px solid var(--line);">LTP (₹)</th>
+                <th class="center">Strike Price</th>
+                <th style="width:95px; border-left:1px solid var(--line); text-align:left;">LTP (₹)</th>
+                <th style="width:85px;">Volume</th>
+                <th style="width:85px;">OI Chg</th>
+                <th style="width:90px;">OI (Lakh)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="oi-bar-cell"><div class="oi-bar" style="width:38%;"></div>28.45</td>
+                <td class="gain">+4.20</td>
+                <td>8.42</td>
+                <td class="ltp-hover-wrap itm-cell"><span>620.40</span><div class="ltp-actions"><button class="action-chip b" onclick="showBoard('screen-ticket')">B</button><button class="action-chip s" onclick="showBoard('screen-ticket')">S</button></div></td>
+                <td class="strike-cell">51,500</td>
+                <td class="ltp-hover-wrap" style="text-align:left;"><span>145.20</span><div class="ltp-actions"><button class="action-chip b" onclick="showBoard('screen-ticket')">B</button><button class="action-chip s" onclick="showBoard('screen-ticket')">S</button></div></td>
+                <td>14.80</td>
+                <td class="loss">-2.10</td>
+                <td class="oi-bar-cell"><div class="oi-bar-pe" style="width:22%;"></div>18.90</td>
+              </tr>
+              <tr>
+                <td class="oi-bar-cell"><div class="oi-bar" style="width:52%;"></div>39.10</td>
+                <td class="gain">+6.10</td>
+                <td>12.60</td>
+                <td class="ltp-hover-wrap itm-cell"><span>540.00</span><div class="ltp-actions"><button class="action-chip b" onclick="showBoard('screen-ticket')">B</button><button class="action-chip s" onclick="showBoard('screen-ticket')">S</button></div></td>
+                <td class="strike-cell">51,600</td>
+                <td class="ltp-hover-wrap" style="text-align:left;"><span>198.50</span><div class="ltp-actions"><button class="action-chip b" onclick="showBoard('screen-ticket')">B</button><button class="action-chip s" onclick="showBoard('screen-ticket')">S</button></div></td>
+                <td>19.40</td>
+                <td class="loss">-1.50</td>
+                <td class="oi-bar-cell"><div class="oi-bar-pe" style="width:31%;"></div>24.60</td>
+              </tr>
+              <tr>
+                <td class="oi-bar-cell"><div class="oi-bar" style="width:68%;"></div>48.20</td>
+                <td class="gain">+9.80</td>
+                <td>22.10</td>
+                <td class="ltp-hover-wrap itm-cell"><span>465.80</span><div class="ltp-actions"><button class="action-chip b" onclick="showBoard('screen-ticket')">B</button><button class="action-chip s" onclick="showBoard('screen-ticket')">S</button></div></td>
+                <td class="strike-cell">51,700</td>
+                <td class="ltp-hover-wrap" style="text-align:left;"><span>262.10</span><div class="ltp-actions"><button class="action-chip b" onclick="showBoard('screen-ticket')">B</button><button class="action-chip s" onclick="showBoard('screen-ticket')">S</button></div></td>
+                <td>28.50</td>
+                <td class="gain">+3.40</td>
+                <td class="oi-bar-cell"><div class="oi-bar-pe" style="width:48%;"></div>36.80</td>
+              </tr>
+              <tr class="atm-row">
+                <td class="oi-bar-cell"><div class="oi-bar" style="width:90%; background:rgba(161,92,0,0.18);"></div><strong>68.40</strong></td>
+                <td class="gain"><strong>+14.20</strong></td>
+                <td><strong>46.80</strong></td>
+                <td class="ltp-hover-wrap"><span style="font-weight:800;">415.50</span><div class="ltp-actions"><button class="action-chip b" onclick="showBoard('screen-ticket')">B</button><button class="action-chip s" onclick="showBoard('screen-ticket')">S</button></div></td>
+                <td class="strike-cell">51,800 <span style="font-size:9px; background:#F59E0B; color:#FFF; padding:1px 4px; border-radius:3px;">ATM</span></td>
+                <td class="ltp-hover-wrap" style="text-align:left;"><span style="font-weight:800;">342.20</span><div class="ltp-actions"><button class="action-chip b" onclick="showBoard('screen-ticket')">B</button><button class="action-chip s" onclick="showBoard('screen-ticket')">S</button></div></td>
+                <td><strong>52.10</strong></td>
+                <td class="gain"><strong>+18.90</strong></td>
+                <td class="oi-bar-cell"><div class="oi-bar-pe" style="width:85%; background:rgba(161,92,0,0.18);"></div><strong>64.10</strong></td>
+              </tr>
+              <tr>
+                <td class="oi-bar-cell"><div class="oi-bar" style="width:78%;"></div>56.70</td>
+                <td class="gain">+11.30</td>
+                <td>34.20</td>
+                <td class="ltp-hover-wrap"><span>358.00</span><div class="ltp-actions"><button class="action-chip b" onclick="showBoard('screen-ticket')">B</button><button class="action-chip s" onclick="showBoard('screen-ticket')">S</button></div></td>
+                <td class="strike-cell">51,900</td>
+                <td class="ltp-hover-wrap itm-cell" style="text-align:left;"><span>424.80</span><div class="ltp-actions"><button class="action-chip b" onclick="showBoard('screen-ticket')">B</button><button class="action-chip s" onclick="showBoard('screen-ticket')">S</button></div></td>
+                <td>32.40</td>
+                <td class="gain">+8.60</td>
+                <td class="oi-bar-cell"><div class="oi-bar-pe" style="width:62%;"></div>46.20</td>
+              </tr>
+              <tr>
+                <td class="oi-bar-cell"><div class="oi-bar" style="width:88%;"></div>64.80</td>
+                <td class="gain">+16.40</td>
+                <td>41.80</td>
+                <td class="ltp-hover-wrap"><span>304.50</span><div class="ltp-actions"><button class="action-chip b" onclick="showBoard('screen-ticket')">B</button><button class="action-chip s" onclick="showBoard('screen-ticket')">S</button></div></td>
+                <td class="strike-cell">52,000</td>
+                <td class="ltp-hover-wrap itm-cell" style="text-align:left;"><span>512.00</span><div class="ltp-actions"><button class="action-chip b" onclick="showBoard('screen-ticket')">B</button><button class="action-chip s" onclick="showBoard('screen-ticket')">S</button></div></td>
+                <td>24.10</td>
+                <td class="loss">-3.20</td>
+                <td class="oi-bar-cell"><div class="oi-bar-pe" style="width:42%;"></div>32.40</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="background:#F8FAFC; border-top:1px solid var(--line); padding:10px 20px; display:flex; justify-content:space-between; font-size:12px; font-weight:600; font-family:var(--font-mono);">
+            <div>Total CE OI: <span style="color:#1D4ED8;">1,42,85,600 (142.8L)</span></div>
+            <div style="background:var(--gain-tint); color:var(--gain-green); padding:2px 10px; border-radius:4px;">PCR: 1.18 (Mildly Bullish)</div>
+            <div>Total PE OI: <span style="color:#A15C00;">1,68,40,200 (168.4L)</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: ORDER TICKET DRAWER -->
+  <div id="screen-ticket" class="artboard desktop">
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand-logo"><div class="brand-icon">BN</div> BankNifty Algo Trader</div>
+      </div>
+      <div class="header-right"><span class="badge-mode badge-paper">● PAPER MODE</span></div>
+    </header>
+    <div class="app-body">
+      <main class="workspace" style="opacity: 0.45; pointer-events: none;">
+        <div class="panel-card" style="padding:16px;"><h3>Option Chain in background</h3></div>
+      </main>
+      <aside class="drawer">
+        <div class="drawer-hdr">
+          <div>
+            <div style="font-size:15px; font-weight:700; color:var(--ink);">BANKNIFTY 28NOV26 51800 CE</div>
+            <div style="font-size:11px; color:var(--muted); font-family:var(--font-mono); margin-top:2px;">NFO OPTIDX · Lot size: 30 shares</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="showBoard('screen-chain')">✕ Close</button>
+        </div>
+        <div class="drawer-body">
+          <div class="segmented">
+            <button class="segmented-btn active-buy">BUY (Long)</button>
+            <button class="segmented-btn">SELL (Short)</button>
+          </div>
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; align-items:baseline;">
+              <label class="form-label">Order Quantity</label>
+              <span style="font-size:11px; color:var(--muted); font-family:var(--font-mono);">1 lot = 30 shares</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button class="btn btn-outline" style="width:36px; height:36px; padding:0; font-size:16px;">−</button>
+              <input type="text" class="form-input num" value="2 lots" style="width:90px; text-align:center; font-weight:700;" readonly>
+              <button class="btn btn-outline" style="width:36px; height:36px; padding:0; font-size:16px;">+</button>
+              <span style="font-family:var(--font-mono); font-size:13px; font-weight:600; color:var(--ink); margin-left:6px;">= 60 Qty</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Order Type</label>
+            <div class="segmented">
+              <button class="segmented-btn active-opt">Market</button>
+              <button class="segmented-btn">Limit</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Price (LTP)</label>
+            <input type="text" class="form-input num" value="415.50" style="font-weight:700; font-size:15px;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Product Type</label>
+            <div class="segmented">
+              <button class="segmented-btn active-opt">Intraday (MIS)</button>
+              <button class="segmented-btn">Carry Forward (NRML)</button>
+            </div>
+          </div>
+          <div style="background:var(--bg-paper); border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px; display:flex; flex-direction:column; gap:6px; font-size:12px;">
+            <div style="display:flex; justify-content:space-between;"><span style="color:var(--muted);">Order value (60 × ₹415.50)</span><span class="num">₹24,930.00</span></div>
+            <div style="display:flex; justify-content:space-between;"><span style="color:var(--muted);">Est. brokerage &amp; charges</span><span class="num">₹23.60</span></div>
+            <div style="display:flex; justify-content:space-between;"><span style="color:var(--muted);">Simulated slippage (~0.05%)</span><span class="num">₹12.45</span></div>
+            <div style="border-top:1px dashed var(--line); padding-top:6px; display:flex; justify-content:space-between; font-weight:700;"><span>Total Capital Required</span><span class="num" style="color:var(--brand-blue); font-size:14px;">₹24,966.05</span></div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--gain-green); margin-top:2px;"><span>Available Cash: ₹8,42,150.00</span><span>✓ Sufficient</span></div>
+          </div>
+          <div style="background:var(--warning-tint); border:1px solid #FCD34D; border-radius:var(--radius-sm); padding:8px 12px; font-size:11px; color:var(--warning-amber);">
+            <strong>Paper order simulation:</strong> Fills at live tick price. Zero actual funds or Angel One broker orders will be sent.
+          </div>
+        </div>
+        <div class="drawer-footer">
+          <button class="btn btn-primary" style="width:100%; padding:10px; font-size:14px;" onclick="showBoard('screen-positions')">Place Paper Order (BUY 60 Qty)</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: POSITIONS AND P&L -->
+  <div id="screen-positions" class="artboard desktop">
+    <header class="app-header">
+      <div class="header-left"><div class="brand-logo"><div class="brand-icon">BN</div> BankNifty Algo Trader</div></div>
+      <div class="header-right"><span class="badge-mode badge-paper">● PAPER MODE</span></div>
+    </header>
+    <div class="app-body">
+      <nav class="left-nav">
+        <div class="nav-group">
+          <a class="nav-item" onclick="showBoard('screen-chain')"><span class="nav-icon">📊</span> Option chain</a>
+          <a class="nav-item" onclick="showBoard('screen-stocks')"><span class="nav-icon">📈</span> Stocks</a>
+          <a class="nav-item active" onclick="showBoard('screen-positions')"><span class="nav-icon">💼</span> Positions &amp; P&amp;L</a>
+          <a class="nav-item" onclick="showBoard('screen-algo')"><span class="nav-icon">⚡</span> Algo rules</a>
+          <a class="nav-item" onclick="showBoard('screen-signals')"><span class="nav-icon">🔔</span> Signals log</a>
+          <a class="nav-item" onclick="showBoard('screen-risk')"><span class="nav-icon">🛡️</span> Risk controls</a>
+          <a class="nav-item" onclick="showBoard('screen-settings')"><span class="nav-icon">⚙️</span> Settings</a>
+        </div>
+      </nav>
+      <main class="workspace">
+        <div class="panel-card" style="padding: 16px 20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <span style="font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase;">Realised &amp; Unrealised Day P&amp;L</span>
+              <div style="font-size:28px; font-weight:700; font-family:var(--font-mono); color:var(--gain-green); line-height:1.2;">
+                ▲ +₹18,450.00 <span style="font-size:14px; color:var(--muted); font-weight:500;">(+2.19% on capital)</span>
+              </div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px; font-family:var(--font-mono);">Realised: ₹+12,150.00 · Unrealised: ₹+6,300.00 · Brokerage: ₹120.00</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:16px;">
+              <svg width="220" height="48" viewBox="0 0 220 48" class="chart-grid-bg" style="border:1px solid var(--line); border-radius:var(--radius-sm);">
+                <path d="M 0,40 L 40,36 L 80,38 L 120,24 L 160,18 L 200,10 L 220,8" fill="none" stroke="#0B7A4B" stroke-width="2"/>
+              </svg>
+              <button class="btn btn-danger-outline" style="padding:8px 16px;">Square Off All Positions</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-header">
+            <div style="display:flex; gap:16px; align-items:center;">
+              <span class="panel-title">Positions (3 Open)</span>
+              <div style="display:flex; gap:6px;"><button class="filter-pill active">Open (3)</button><button class="filter-pill">Closed (5)</button><button class="filter-pill">All (8)</button></div>
+            </div>
+            <button class="btn btn-outline btn-sm">Export CSV</button>
+          </div>
+          <table class="chain-table">
+            <thead>
+              <tr>
+                <th style="text-align:left;">Instrument</th>
+                <th style="text-align:center;">Product</th>
+                <th style="text-align:center;">Side</th>
+                <th>Qty</th>
+                <th>Avg. Price</th>
+                <th>LTP</th>
+                <th>Margin Used</th>
+                <th>Unrealised P&amp;L</th>
+                <th>Realised P&amp;L</th>
+                <th style="text-align:center;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="text-align:left; font-weight:700;">BANKNIFTY 28NOV26 51800 CE</td>
+                <td style="text-align:center;"><span style="font-size:10px; background:var(--bg-paper); border:1px solid var(--line); padding:2px 5px; border-radius:3px;">INTRADAY</span></td>
+                <td style="text-align:center;"><span class="badge-side badge-buy">BUY</span></td>
+                <td>60</td>
+                <td>415.50</td>
+                <td style="font-weight:700;">435.00</td>
+                <td>₹24,930.00</td>
+                <td class="gain">▲ +₹1,170.00 (+4.69%)</td>
+                <td style="color:var(--muted); font-size:11px;">₹0.00</td>
+                <td style="text-align:center;"><button class="btn btn-danger-outline btn-sm">Close</button></td>
+              </tr>
+              <tr>
+                <td style="text-align:left; font-weight:700;">BANKNIFTY 28NOV26 51700 PE</td>
+                <td style="text-align:center;"><span style="font-size:10px; background:var(--bg-paper); border:1px solid var(--line); padding:2px 5px; border-radius:3px;">INTRADAY</span></td>
+                <td style="text-align:center;"><span class="badge-side badge-sell">SELL</span></td>
+                <td>-30</td>
+                <td>280.00</td>
+                <td style="font-weight:700;">262.10</td>
+                <td>₹1,20,000.00</td>
+                <td class="gain">▲ +₹537.00 (+6.39%)</td>
+                <td style="color:var(--muted); font-size:11px;">₹0.00</td>
+                <td style="text-align:center;"><button class="btn btn-danger-outline btn-sm">Close</button></td>
+              </tr>
+              <tr>
+                <td style="text-align:left; font-weight:700;">HDFCBANK (NSE Equity)</td>
+                <td style="text-align:center;"><span style="font-size:10px; background:var(--bg-paper); border:1px solid var(--line); padding:2px 5px; border-radius:3px;">CNC</span></td>
+                <td style="text-align:center;"><span class="badge-side badge-buy">BUY</span></td>
+                <td>50</td>
+                <td>1,720.00</td>
+                <td style="font-weight:700;">1,742.00</td>
+                <td>₹86,000.00</td>
+                <td class="gain">▲ +₹1,100.00 (+1.28%)</td>
+                <td style="color:var(--muted); font-size:11px;">₹0.00</td>
+                <td style="text-align:center;"><button class="btn btn-danger-outline btn-sm">Close</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- SCREEN 4: STOCKS -->
+  <div id="screen-stocks" class="artboard desktop">
+    <header class="app-header"><div class="header-left"><div class="brand-logo"><div class="brand-icon">BN</div> BankNifty Algo Trader</div></div><div class="header-right"><span class="badge-mode badge-paper">● PAPER MODE</span></div></header>
+    <div class="app-body">
+      <nav class="left-nav">
+        <div class="nav-group">
+          <a class="nav-item" onclick="showBoard('screen-chain')"><span class="nav-icon">📊</span> Option chain</a>
+          <a class="nav-item active" onclick="showBoard('screen-stocks')"><span class="nav-icon">📈</span> Stocks</a>
+          <a class="nav-item" onclick="showBoard('screen-positions')"><span class="nav-icon">💼</span> Positions &amp; P&amp;L</a>
+          <a class="nav-item" onclick="showBoard('screen-algo')"><span class="nav-icon">⚡</span> Algo rules</a>
+          <a class="nav-item" onclick="showBoard('screen-signals')"><span class="nav-icon">🔔</span> Signals log</a>
+          <a class="nav-item" onclick="showBoard('screen-risk')"><span class="nav-icon">🛡️</span> Risk controls</a>
+          <a class="nav-item" onclick="showBoard('screen-settings')"><span class="nav-icon">⚙️</span> Settings</a>
+        </div>
+      </nav>
+      <main class="workspace" style="flex-direction:row;">
+        <div style="width:280px; display:flex; flex-direction:column; gap:12px;">
+          <div class="panel-card" style="padding:10px;"><input type="text" class="form-input" placeholder="🔍 Search NSE stock (e.g. RELIANCE)..." style="width:100%; font-family:var(--font-sans); font-size:12px;"></div>
+          <div class="panel-card" style="flex:1;">
+            <div class="panel-header"><span class="panel-title">Watchlist (Banking &amp; Tech)</span></div>
+            <div style="display:flex; flex-direction:column;">
+              <div style="padding:10px 14px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; background:var(--brand-tint); border-left:3px solid var(--brand-blue); cursor:pointer;">
+                <div><div style="font-weight:700;">HDFCBANK</div><div style="font-size:10px; color:var(--muted);">NSE · Equity</div></div>
+                <div style="text-align:right;"><div style="font-weight:700; font-family:var(--font-mono);">1,742.00</div><div class="gain" style="font-size:11px; font-family:var(--font-mono);">▲ +14.20 (+0.82%)</div></div>
+              </div>
+              <div style="padding:10px 14px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; cursor:pointer;">
+                <div><div style="font-weight:700;">ICICIBANK</div><div style="font-size:10px; color:var(--muted);">NSE · Equity</div></div>
+                <div style="text-align:right;"><div style="font-weight:700; font-family:var(--font-mono);">1,284.50</div><div class="loss" style="font-size:11px; font-family:var(--font-mono);">▼ -5.10 (-0.40%)</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="flex:1; display:flex; flex-direction:column; gap:16px;">
+          <div class="panel-card" style="padding:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div style="font-size:20px; font-weight:700;">HDFC Bank Limited <span style="font-size:12px; font-weight:500; color:var(--muted);">NSE: HDFCBANK · EQ</span></div>
+                <div style="display:flex; gap:12px; align-items:baseline; margin-top:4px;">
+                  <span style="font-size:24px; font-weight:700; font-family:var(--font-mono);">₹1,742.00</span>
+                  <span class="gain" style="font-family:var(--font-mono);">▲ +14.20 (+0.82%) Today</span>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-primary" onclick="showBoard('screen-ticket')">Buy HDFCBANK</button>
+                <button class="btn btn-danger-outline" onclick="showBoard('screen-ticket')">Sell HDFCBANK</button>
+              </div>
+            </div>
+            <div class="chart-grid-bg" style="height:320px; border:1px solid var(--line); border-radius:var(--radius-sm); margin-top:16px; position:relative; overflow:hidden;">
+              <svg width="100%" height="100%" style="position:absolute; inset:0;">
+                <line x1="80" y1="120" x2="80" y2="240" stroke="#0B7A4B" stroke-width="1.5"/><rect x="74" y="140" width="12" height="70" fill="#0B7A4B"/>
+                <line x1="120" y1="140" x2="120" y2="260" stroke="#C23B22" stroke-width="1.5"/><rect x="114" y="160" width="12" height="80" fill="#C23B22"/>
+                <line x1="160" y1="100" x2="160" y2="210" stroke="#0B7A4B" stroke-width="1.5"/><rect x="154" y="120" width="12" height="60" fill="#0B7A4B"/>
+                <line x1="200" y1="80" x2="200" y2="180" stroke="#0B7A4B" stroke-width="1.5"/><rect x="194" y="90" width="12" height="70" fill="#0B7A4B"/>
+              </svg>
+              <div style="position:absolute; top:8px; left:12px; font-size:11px; font-family:var(--font-mono); color:var(--muted);">
+                O: 1,728.00 | H: 1,748.50 | L: 1,722.10 | C: 1,742.00 | Vol: 84.2 Lakh
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- SCREEN 5: ALGO BUILDER -->
+  <div id="screen-algo" class="artboard desktop">
+    <header class="app-header"><div class="header-left"><div class="brand-logo"><div class="brand-icon">BN</div> BankNifty Algo Trader</div></div><div class="header-right"><span class="badge-mode badge-paper">● PAPER MODE</span></div></header>
+    <div class="app-body">
+      <nav class="left-nav">
+        <div class="nav-group">
+          <a class="nav-item" onclick="showBoard('screen-chain')"><span class="nav-icon">📊</span> Option chain</a>
+          <a class="nav-item" onclick="showBoard('screen-stocks')"><span class="nav-icon">📈</span> Stocks</a>
+          <a class="nav-item" onclick="showBoard('screen-positions')"><span class="nav-icon">💼</span> Positions &amp; P&amp;L</a>
+          <a class="nav-item active" onclick="showBoard('screen-algo')"><span class="nav-icon">⚡</span> Algo rules</a>
+          <a class="nav-item" onclick="showBoard('screen-signals')"><span class="nav-icon">🔔</span> Signals log</a>
+          <a class="nav-item" onclick="showBoard('screen-risk')"><span class="nav-icon">🛡️</span> Risk controls</a>
+          <a class="nav-item" onclick="showBoard('screen-settings')"><span class="nav-icon">⚙️</span> Settings</a>
+        </div>
+      </nav>
+      <main class="workspace">
+        <div class="panel-card">
+          <div class="panel-header"><span class="panel-title">Active &amp; Configured Rules</span><button class="btn btn-primary btn-sm">+ Create New Rule</button></div>
+          <table class="chain-table">
+            <thead>
+              <tr>
+                <th style="text-align:left;">Status</th>
+                <th style="text-align:left;">Rule Name</th>
+                <th style="text-align:left;">Target Instrument</th>
+                <th style="text-align:left;">Entry Logic</th>
+                <th>Last Trigger</th>
+                <th>Today's P&amp;L</th>
+                <th style="text-align:center;">Backtest State</th>
+                <th style="text-align:center;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="text-align:left;"><input type="checkbox" checked style="accent-color:var(--gain-green); cursor:pointer;"> <span style="font-size:11px; font-weight:700; color:var(--gain-green);">ON</span></td>
+                <td style="text-align:left; font-weight:700;">Morning Breakout 9:30</td>
+                <td style="text-align:left;">BANKNIFTY ATM CE</td>
+                <td style="text-align:left; font-size:11px; color:var(--muted);">Time > 09:30 AND Spot > High(09:15-09:35)</td>
+                <td>09:34:10</td>
+                <td class="gain">▲ +₹8,400.00</td>
+                <td style="text-align:center;"><span style="font-size:10px; background:var(--gain-tint); color:var(--gain-green); padding:2px 6px; border-radius:3px;">Passed (64% Win)</span></td>
+                <td style="text-align:center;"><button class="btn btn-outline btn-sm">Edit</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display:grid; grid-template-columns: 2fr 1fr; gap:16px;">
+          <div class="panel-card" style="padding:16px; display:flex; flex-direction:column; gap:14px;">
+            <div style="font-size:14px; font-weight:700;">Form-Based Rule Builder (No code required)</div>
+            <div class="form-group"><label class="form-label">Rule Name</label><input type="text" class="form-input" value="Morning Breakout 9:30"></div>
+            <div style="border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px; background:var(--bg-paper);">
+              <span class="form-label">1. Entry Condition Builder</span>
+              <div style="display:flex; gap:8px; margin-top:8px;">
+                <select class="form-select"><option>Time after</option></select>
+                <input type="text" class="form-input" value="09:30" style="width:80px;">
+                <span style="font-weight:700; color:var(--muted); align-self:center;">AND</span>
+                <select class="form-select"><option>Spot price</option></select>
+                <select class="form-select"><option>is greater than (&gt;)</option></select>
+                <select class="form-select"><option>High of first 20 minutes</option></select>
+              </div>
+            </div>
+            <div style="border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px; background:var(--bg-paper);">
+              <span class="form-label">2. Action Execution</span>
+              <div style="display:flex; gap:8px; margin-top:8px;">
+                <select class="form-select"><option>BUY</option><option>SELL</option></select>
+                <select class="form-select"><option>ATM</option></select>
+                <select class="form-select"><option>Call Option (CE)</option></select>
+                <input type="number" class="form-input" value="1" style="width:70px;"> <span style="align-self:center; font-size:12px;">lot(s)</span>
+              </div>
+            </div>
+          </div>
+          <div class="panel-card" style="padding:16px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:13px; font-weight:700;">Plain-English Rule Summary</div>
+              <div style="background:var(--bg-paper); border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px; margin-top:10px; font-size:12px; line-height:1.6;">
+                "Every weekday after <strong>09:30 IST</strong>, if <strong>BANKNIFTY Spot</strong> crosses above the <strong>high of the first 20 minutes</strong>, place market paper order to <strong>BUY 1 lot ATM CE</strong>."
+              </div>
+            </div>
+            <button class="btn btn-primary" style="width:100%; margin-top:16px;">Save Rule</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- SCREEN 6: SIGNALS LOG -->
+  <div id="screen-signals" class="artboard desktop">
+    <header class="app-header"><div class="header-left"><div class="brand-logo"><div class="brand-icon">BN</div> BankNifty Algo Trader</div></div><div class="header-right"><span class="badge-mode badge-paper">● PAPER MODE</span></div></header>
+    <div class="app-body">
+      <nav class="left-nav">
+        <div class="nav-group">
+          <a class="nav-item" onclick="showBoard('screen-chain')"><span class="nav-icon">📊</span> Option chain</a>
+          <a class="nav-item" onclick="showBoard('screen-stocks')"><span class="nav-icon">📈</span> Stocks</a>
+          <a class="nav-item" onclick="showBoard('screen-positions')"><span class="nav-icon">💼</span> Positions &amp; P&amp;L</a>
+          <a class="nav-item" onclick="showBoard('screen-algo')"><span class="nav-icon">⚡</span> Algo rules</a>
+          <a class="nav-item active" onclick="showBoard('screen-signals')"><span class="nav-icon">🔔</span> Signals log</a>
+          <a class="nav-item" onclick="showBoard('screen-risk')"><span class="nav-icon">🛡️</span> Risk controls</a>
+          <a class="nav-item" onclick="showBoard('screen-settings')"><span class="nav-icon">⚙️</span> Settings</a>
+        </div>
+      </nav>
+      <main class="workspace">
+        <div class="panel-card">
+          <div class="panel-header"><span class="panel-title">Signals &amp; Execution Audit Log</span></div>
+          <table class="chain-table">
+            <thead>
+              <tr>
+                <th style="text-align:left;">Timestamp</th>
+                <th style="text-align:left;">Rule Name</th>
+                <th style="text-align:left;">Condition Triggered</th>
+                <th style="text-align:center;">Signal</th>
+                <th>Contract</th>
+                <th>Qty</th>
+                <th style="text-align:center;">Order Status</th>
+                <th style="text-align:left;">Rejection / Fill Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="text-align:left; color:var(--muted);">11:15:02 IST</td>
+                <td style="text-align:left; font-weight:600;">Morning Breakout 9:30</td>
+                <td style="text-align:left; font-size:11px;">Spot (51,842.10) &gt; HOD (51,830.00)</td>
+                <td style="text-align:center;"><span class="badge-side badge-buy">BUY</span></td>
+                <td>51800 CE</td>
+                <td>30</td>
+                <td style="text-align:center;"><span class="badge-status complete">FILLED</span></td>
+                <td style="text-align:left; font-size:11px;">Order ORD-84920 filled @ ₹415.50</td>
+              </tr>
+              <tr style="background:#FFF5F5;">
+                <td style="text-align:left; color:var(--muted);">10:45:18 IST</td>
+                <td style="text-align:left; font-weight:600;">VWAP Pullback PE</td>
+                <td style="text-align:left; font-size:11px;">Spot &lt; VWAP (51,620.00)</td>
+                <td style="text-align:center;"><span class="badge-side badge-buy">BUY</span></td>
+                <td>51600 PE</td>
+                <td>60</td>
+                <td style="text-align:center;"><span class="badge-status rejected">REJECTED</span></td>
+                <td style="text-align:left; font-size:11px; color:var(--loss-red); font-weight:600;">Risk guard: Max open positions limit reached (3/3)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- SCREEN 7: RISK CONTROLS -->
+  <div id="screen-risk" class="artboard desktop">
+    <header class="app-header"><div class="header-left"><div class="brand-logo"><div class="brand-icon">BN</div> BankNifty Algo Trader</div></div><div class="header-right"><span class="badge-mode badge-paper">● PAPER MODE</span></div></header>
+    <div class="app-body">
+      <nav class="left-nav">
+        <div class="nav-group">
+          <a class="nav-item" onclick="showBoard('screen-chain')"><span class="nav-icon">📊</span> Option chain</a>
+          <a class="nav-item" onclick="showBoard('screen-stocks')"><span class="nav-icon">📈</span> Stocks</a>
+          <a class="nav-item" onclick="showBoard('screen-positions')"><span class="nav-icon">💼</span> Positions &amp; P&amp;L</a>
+          <a class="nav-item" onclick="showBoard('screen-algo')"><span class="nav-icon">⚡</span> Algo rules</a>
+          <a class="nav-item" onclick="showBoard('screen-signals')"><span class="nav-icon">🔔</span> Signals log</a>
+          <a class="nav-item active" onclick="showBoard('screen-risk')"><span class="nav-icon">🛡️</span> Risk controls</a>
+          <a class="nav-item" onclick="showBoard('screen-settings')"><span class="nav-icon">⚙️</span> Settings</a>
+        </div>
+      </nav>
+      <main class="workspace">
+        <div class="panel-card" style="border: 2px solid var(--loss-red); background:#FFF8F8; padding:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:18px; font-weight:700; color:var(--loss-red);">Emergency Kill Switch ("Stop Everything")</div>
+              <p style="font-size:13px; color:var(--muted); margin-top:4px;">Immediately halts algo, cancels pending orders, and squares off every open position at market.</p>
+            </div>
+            <button class="btn btn-danger" style="padding:12px 24px; font-size:14px; font-weight:700;">ACTIVATE KILL SWITCH</button>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+          <div class="panel-card" style="padding:18px;">
+            <div style="font-size:14px; font-weight:700;">Daily Loss Limit Meter</div>
+            <div style="margin-top:12px;">
+              <div style="display:flex; justify-content:space-between; font-size:12px; font-family:var(--font-mono);"><span>Drawdown: ₹0.00</span><span>Limit: ₹25,000.00</span></div>
+              <div style="height:12px; background:#E2E8F0; border-radius:6px; overflow:hidden; margin-top:6px;"><div style="width:0%; height:100%; background:var(--loss-red);"></div></div>
+            </div>
+            <div class="form-group" style="margin-top:12px;"><label class="form-label">Max Loss Per Day (₹)</label><input type="number" class="form-input num" value="25000"></div>
+          </div>
+          <div class="panel-card" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+            <div style="font-size:14px; font-weight:700;">Trading Safeguards</div>
+            <div class="form-group"><label class="form-label">Max Lots Per Order</label><input type="number" class="form-input num" value="4"></div>
+            <div class="form-group"><label class="form-label">Auto Square-Off Time</label><input type="text" class="form-input" value="15:15 IST"></div>
+            <button class="btn btn-primary" style="align-self:flex-end;">Save Risk Rules</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- SCREEN 8: SETTINGS -->
+  <div id="screen-settings" class="artboard desktop">
+    <header class="app-header"><div class="header-left"><div class="brand-logo"><div class="brand-icon">BN</div> BankNifty Algo Trader</div></div><div class="header-right"><span class="badge-mode badge-paper">● PAPER MODE</span></div></header>
+    <div class="app-body">
+      <nav class="left-nav">
+        <div class="nav-group">
+          <a class="nav-item" onclick="showBoard('screen-chain')"><span class="nav-icon">📊</span> Option chain</a>
+          <a class="nav-item" onclick="showBoard('screen-stocks')"><span class="nav-icon">📈</span> Stocks</a>
+          <a class="nav-item" onclick="showBoard('screen-positions')"><span class="nav-icon">💼</span> Positions &amp; P&amp;L</a>
+          <a class="nav-item" onclick="showBoard('screen-algo')"><span class="nav-icon">⚡</span> Algo rules</a>
+          <a class="nav-item" onclick="showBoard('screen-signals')"><span class="nav-icon">🔔</span> Signals log</a>
+          <a class="nav-item" onclick="showBoard('screen-risk')"><span class="nav-icon">🛡️</span> Risk controls</a>
+          <a class="nav-item active" onclick="showBoard('screen-settings')"><span class="nav-icon">⚙️</span> Settings</a>
+        </div>
+      </nav>
+      <main class="workspace">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+          <div class="panel-card" style="padding:18px;">
+            <div style="font-size:14px; font-weight:700; margin-bottom:12px;">Angel One SmartAPI Connection</div>
+            <div style="display:flex; flex-direction:column; gap:8px; font-size:12px;">
+              <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--line);"><span>Client Code:</span><strong style="font-family:var(--font-mono);">A128****89</strong></div>
+              <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--line);"><span>Static IP:</span><strong style="font-family:var(--font-mono);">103.21.***.*** (Verified)</strong></div>
+              <div style="display:flex; justify-content:space-between; padding:6px 0;"><span>Session:</span><span style="color:var(--gain-green); font-weight:600;">Valid (Expires 23:59 IST)</span></div>
+            </div>
+          </div>
+          <div class="panel-card" style="padding:18px;">
+            <div style="font-size:14px; font-weight:700;">Trading Mode Selection</div>
+            <div style="background:var(--warning-tint); border:1px solid #FCD34D; padding:10px; border-radius:6px; font-size:11px; margin-top:8px;">
+              Switching to LIVE requires ENABLE_LIVE=true and typing "LIVE".
+            </div>
+            <div class="form-group" style="margin-top:12px;">
+              <div class="segmented">
+                <button class="segmented-btn active-opt">PAPER MODE</button>
+                <button class="segmented-btn" style="color:var(--loss-red);">LIVE MODE</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- SCREEN 9: PHONE VIEW -->
+  <div id="screen-phone" class="artboard phone">
+    <div class="phone-notch"></div>
+    <div class="mobile-shell">
+      <div class="mobile-header">
+        <div style="font-weight:700; font-size:14px;">BankNifty Algo</div>
+        <span class="badge-mode badge-paper">PAPER</span>
+      </div>
+      <div class="mobile-body">
+        <div class="panel-card" style="padding:10px 12px; display:flex; justify-content:space-between; align-items:center;">
+          <div><div style="font-size:10px; color:var(--muted);">BANKNIFTY Spot</div><div style="font-size:20px; font-weight:700; font-family:var(--font-mono);">51,840.50</div></div>
+          <div class="gain" style="font-size:12px; font-weight:600; font-family:var(--font-mono);">▲ +320.40 (+0.62%)</div>
+        </div>
+        <div class="panel-card" style="overflow:hidden;">
+          <table class="chain-table" style="font-size:11px;">
+            <thead>
+              <tr><th style="width:38%; text-align:left;">Call LTP</th><th class="center" style="width:24%;">Strike</th><th style="width:38%; text-align:right;">Put LTP</th></tr>
+            </thead>
+            <tbody>
+              <tr><td style="text-align:left; font-weight:700; color:var(--brand-blue);">₹465.80</td><td class="strike-cell">51,700</td><td style="text-align:right; font-weight:700;">₹262.10</td></tr>
+              <tr class="atm-row"><td style="text-align:left; font-weight:800; color:var(--brand-blue);">₹415.50</td><td class="strike-cell">51,800 ATM</td><td style="text-align:right; font-weight:800;">₹342.20</td></tr>
+              <tr><td style="text-align:left; font-weight:700;">₹358.00</td><td class="strike-cell">51,900</td><td style="text-align:right; font-weight:700; color:var(--brand-blue);">₹424.80</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel-card" style="border: 2px solid var(--brand-blue); padding:12px; display:flex; flex-direction:column; gap:8px;">
+          <div style="font-size:12px; font-weight:700;">Quick Ticket: 51800 CE</div>
+          <div class="segmented"><button class="segmented-btn active-buy">BUY</button><button class="segmented-btn">SELL</button></div>
+          <button class="btn btn-primary" style="width:100%; padding:8px; font-size:12px;">Place Paper Order</button>
+        </div>
+      </div>
+      <nav class="mobile-nav">
+        <div class="mobile-nav-item active"><span style="font-size:16px;">📊</span> Chain</div>
+        <div class="mobile-nav-item"><span style="font-size:16px;">📈</span> Stocks</div>
+        <div class="mobile-nav-item"><span style="font-size:16px;">💼</span> Positions</div>
+        <div class="mobile-nav-item"><span style="font-size:16px;">⚡</span> Algo</div>
+        <div class="mobile-nav-item"><span style="font-size:16px;">⚙️</span> Menu</div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- SCREEN 10: DESIGN SYSTEM STYLE SHEET -->
+  <div id="screen-system" class="artboard desktop" style="padding:24px;">
+    <div style="font-size:20px; font-weight:700; margin-bottom:16px;">Design System Specification: BankNifty Algo Trader</div>
+    <div class="panel-card" style="padding:16px; margin-bottom:16px;">
+      <div class="panel-title" style="margin-bottom:12px;">Color Tokens (Light Theme Only, &ge;4.5:1 Contrast)</div>
+      <div style="display:grid; grid-template-columns: repeat(5, 1fr); gap:12px;">
+        <div style="background:#F4F6F8; border:1px solid #DCE3EA; padding:12px; border-radius:6px;"><div style="font-weight:700;">Paper Background</div><div style="font-family:var(--font-mono); font-size:11px;">#F4F6F8</div></div>
+        <div style="background:#FFFFFF; border:1px solid #DCE3EA; padding:12px; border-radius:6px;"><div style="font-weight:700;">Panel Surface</div><div style="font-family:var(--font-mono); font-size:11px;">#FFFFFF</div></div>
+        <div style="background:#14202B; color:#FFF; padding:12px; border-radius:6px;"><div style="font-weight:700;">Ink Text</div><div style="font-family:var(--font-mono); font-size:11px;">#14202B</div></div>
+        <div style="background:#E3F4EA; border:1px solid #0B7A4B; color:#0B7A4B; padding:12px; border-radius:6px;"><div style="font-weight:700;">Gain Green</div><div style="font-family:var(--font-mono); font-size:11px;">#0B7A4B / #E3F4EA</div></div>
+        <div style="background:#FBE7E2; border:1px solid #C23B22; color:#C23B22; padding:12px; border-radius:6px;"><div style="font-weight:700;">Loss Red</div><div style="font-family:var(--font-mono); font-size:11px;">#C23B22 / #FBE7E2</div></div>
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+      <div class="panel-card" style="padding:16px;">
+        <div class="panel-title" style="margin-bottom:12px;">Typography Scale (IBM Plex Sans &amp; Plex Mono)</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div style="font-size:28px; font-weight:700;">28px Spot Headline: 51,840.50</div>
+          <div style="font-size:20px; font-weight:700;">20px Section Title: HDFC Bank Ltd</div>
+          <div style="font-size:16px; font-weight:600;">16px Header Logo &amp; Card Title</div>
+          <div style="font-size:14px; font-weight:500;">14px Body &amp; Primary Button text</div>
+          <div style="font-size:13px; font-weight:400;">13px Standard Table Rows &amp; Body text</div>
+          <div style="font-size:12px; font-family:var(--font-mono);">12px Option Chain Numbers &amp; Metrics</div>
+        </div>
+      </div>
+      <div class="panel-card" style="padding:16px;">
+        <div class="panel-title" style="margin-bottom:12px;">Component Samples</div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <button class="btn btn-primary">Primary Button</button>
+          <button class="btn btn-danger">Danger Button</button>
+          <button class="btn btn-outline">Outline Button</button>
+          <span class="badge-mode badge-paper">PAPER</span>
+          <span class="badge-mode badge-live">LIVE</span>
+          <span class="badge-side badge-buy">BUY</span>
+          <span class="badge-side badge-sell">SELL</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function showBoard(id) {
+    document.querySelectorAll('.artboard').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.viewer-btn').forEach(el => el.classList.remove('active'));
+    
+    const target = document.getElementById(id);
+    if (target) target.classList.add('active');
+
+    // Highlight button
+    event?.target?.classList?.add('active');
+  }
+</script>
+</body>
+</html>
+
